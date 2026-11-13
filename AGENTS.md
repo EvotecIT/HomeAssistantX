@@ -1,22 +1,106 @@
-# HomeAssistantX contributor guidance
+# HomeAssistantX
+
+C# client library for Home Assistant Core and Supervisor over REST and
+WebSocket, with a PowerShell module and an MCP server (`homeassistantx-mcp`).
+
+## Layout
+
+- `HomeAssistantX/`: the library. `Rest/`, `WebSockets/`, `Protocol/`,
+  `Authentication/` and `Subscriptions/` for transport; `Inventory/`,
+  `Controls/`, `Services/` and one folder per Home Assistant area (`Energy/`,
+  `Recorder/`, `Media/`, `Supervisor/` and so on).
+- `HomeAssistantX.PowerShell/`: binary cmdlets (`Cmdlets/`) on the shared
+  `AsyncPSCmdlet` base. `HomeAssistantX.psd1`, `HomeAssistantX.psm1`, `Lib/`,
+  `en-US/` and `Docs/` at the root are the module.
+- `HomeAssistantX.Mcp/`: MCP server packaged as a .NET tool.
+- `HomeAssistantX.Tests/`: xUnit contract tests against loopback peers in
+  `Infrastructure/`. `HomeAssistantX.Mcp.Tests/`: MCP transport and tool tests.
+- `HomeAssistantX.TestServer/`: cross-process fake Home Assistant used by tests.
+- `HomeAssistantX.LiveTests/`: read-only tests against a real instance.
+- `HomeAssistantX.Examples/`: sample console app.
+- `Tests/PowerShell/Test-Module.ps1` and `Tests/Packages/Test-PackageConsumers.ps1`:
+  module and packed-package checks.
+- `Docs/`: generated cmdlet docs plus hand-written `MCP.md`, `POWERSHELL.md`,
+  `ROADMAP.md` and `SUPPORT.md`.
+
+## Build and test
+
+```powershell
+dotnet build HomeAssistantX.slnx -c Release
+dotnet test HomeAssistantX.Tests/HomeAssistantX.Tests.csproj -c Release -f net10.0
+dotnet test HomeAssistantX.Tests/HomeAssistantX.Tests.csproj -c Release -f net472
+dotnet test HomeAssistantX.Mcp.Tests/HomeAssistantX.Mcp.Tests.csproj -c Release
+./Tests/PowerShell/Test-Module.ps1 -AssemblyPath ./HomeAssistantX.PowerShell/bin/Release/net10.0/HomeAssistantX.PowerShell.dll
+./Tests/PowerShell/Test-Module.ps1 -ModuleManifest ./HomeAssistantX.psd1
+dotnet pack HomeAssistantX/HomeAssistantX.csproj -c Release -o artifacts/packages
+./Tests/Packages/Test-PackageConsumers.ps1 -PackagePath <path to HomeAssistantX.*.nupkg>
+./Build/Build-Module.ps1                       # PowerShell module, docs and help
+./Build/Build-Project.ps1                      # NuGet packages (Build/project.build.json)
+```
+
+- Targets: `HomeAssistantX` and `HomeAssistantX.PowerShell` build `net472`,
+  `netstandard2.0` and `net10.0`. Tests build `net472` and `net10.0`. MCP,
+  TestServer, LiveTests and Examples are `net10.0`. SDK pinned in `global.json`.
+- Run `Test-Module.ps1` under both Windows PowerShell 5.1 and PowerShell 7.
+- `TreatWarningsAsErrors` and nullable are on for every project.
+- Release only: `./Build/Build-Module.ps1 -RunMode Publish` and
+  `./Build/Build-Project.ps1 -PublishNuget $true -PublishGitHub $true`.
+  The build scripts need PSPublishModule 3.0.55 or later.
+
+## Generated files
+
+- `Docs/<Cmdlet>.md`, `Docs/README.md`, `en-US/HomeAssistantX-help.xml`,
+  `Lib/Core/en-US/HomeAssistantX.PowerShell.dll-Help.xml`, `HomeAssistantX.psm1`
+  and the manifest come from `./Build/Build-Module.ps1` and the cmdlet XML docs.
+  Edit the cmdlet source, then rebuild. Never edit them by hand.
+- `HomeAssistantX.Tests/Contracts/HomeAssistantX.PublicApi.txt` is the reviewed
+  public API baseline. After an intended API change, run the `net10.0`
+  `PublicApiCompatibilityTests` with `HOMEASSISTANTX_UPDATE_API_BASELINE=1` and
+  review the diff.
+- When adding a public type the module should expose, add it to
+  `NETAssemblyTypeAccelerators` in `Build/Build-Module.ps1`.
 
 ## Ownership
 
-HomeAssistantX owns reusable Home Assistant protocol behavior: authentication, REST and WebSocket transport, command correlation, events, subscriptions, reconnect, reconciliation, generic JSON models, diagnostics, classified failures, joined Home Assistant inventory, runtime action metadata, and Home Assistant-native typed service payloads for common domains.
+- This repository owns reusable Home Assistant protocol behavior: authentication,
+  REST and WebSocket transport, command correlation, events, subscriptions,
+  reconnect, reconciliation, generic JSON models, diagnostics, classified
+  failures, joined inventory, runtime action metadata and typed service
+  payloads for common domains.
+- Protocol validation that rejects payloads Home Assistant can't accept, or
+  contradictory multi-call sequences, belongs here.
+- Consumers own credential storage, provider-neutral device models,
+  authorization and action safety policy, and presentation. Don't add
+  consumer-, product- or UI-specific models here.
 
-Consumers own credential persistence, provider-neutral normalized device/domain models, per-product authorization and action safety policy, presentation, and product behavior. Protocol-level validation that rejects payloads Home Assistant cannot accept or contradictory multi-call sequences remains reusable behavior in this repository. Do not add CasaRay-, Tactra-, or UI-specific models to this repository.
+## Conventions
 
-## Compatibility
-
-- Keep the single package compatible with `net472`, `netstandard2.0`, and `net10.0`.
-- Avoid adding dependencies unless they carry a clear protocol or compatibility benefit.
-- Preserve unknown Home Assistant JSON fields and offer raw escape hatches for evolving or integration-specific APIs.
-- Keep public APIs asynchronous and cancellation-aware.
-- Never include access tokens, URLs identifying a private installation, entity inventories, or response payloads from a real home in source, tests, logs, commits, or issues.
+- Keep one package compatible with `net472`, `netstandard2.0` and `net10.0`.
+  Add a dependency only for a clear protocol or compatibility benefit.
+- Preserve unknown Home Assistant JSON fields and offer raw escape hatches for
+  evolving or integration-specific APIs.
+- Public APIs are asynchronous and take a `CancellationToken`.
+- C#: file-scoped namespaces, braces on every block, follow `.editorconfig`.
+- Cmdlet help is XML docs on the class and parameters, with `<example>` blocks
+  using placeholder hosts such as `https://home.example.net`.
+- Commit and PR titles are short imperative sentences: `Add Energy Recorder
+  and weather APIs`.
 
 ## Tests
 
-- Prefer contract-shaped loopback HTTP/WebSocket peers and safe read-only live validation over mock call-count tests.
-- Test protocol ordering, framing, concurrency, cancellation, reconnect, and error classification.
-- Service-call payloads may be proven against the local peer. Live validation must remain read-only unless a user explicitly authorizes a specific mutation.
-- Build every target framework and verify the packed NuGet can be consumed independently of project references.
+- Prefer contract-shaped loopback HTTP/WebSocket peers over mock call counts.
+  Cover protocol ordering, framing, concurrency, cancellation, reconnect and
+  error classification.
+- Prove service-call payloads against the local peer. Build every target
+  framework and check the packed package installs without project references.
+
+## Gotchas
+
+- Live tests skip unless `HOME_ASSISTANT_URL` and `HOME_ASSISTANT_TOKEN` are set.
+  They must stay read-only; never add a mutation unless the user authorizes
+  that specific change. CI doesn't run them.
+- The MCP server reads `HOMEASSISTANTX_URL` and `HOMEASSISTANTX_TOKEN`.
+  Automation changes stay off unless `HOMEASSISTANTX_MCP_ALLOW_CHANGES=true`.
+  `HOMEASSISTANTX_MCP_TEST_EXECUTABLE` runs the MCP tests against an installed tool.
+- Never put access tokens, URLs of a real installation, entity inventories or
+  response payloads from a real home in source, tests, logs, commits or issues.
