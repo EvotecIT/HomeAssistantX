@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- PowerForgeGeneratedExternalHelpAlias:SE9NRUFTU0lTVEFOVFg= -->
 <helpItems schema="maml" xmlns="http://msh">
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
@@ -277,6 +277,135 @@
         <dev:code>Disconnect-HomeAssistant</dev:code>
         <dev:remarks>
           <maml:para>Closes both transports, removes the runspace default, and disposes the connection.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Edit-HomeAssistantEnergy</command:name>
+      <command:verb>Edit</command:verb>
+      <command:noun>HomeAssistantEnergy</command:noun>
+      <maml:description>
+        <maml:para>Previews or applies scoped device and gas-source changes to the Energy dashboard.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Previews or applies scoped device and gas-source changes to the Energy dashboard.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Edit-HomeAssistantEnergy</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="None">
+          <maml:name>Connection</maml:name>
+          <maml:description>
+            <maml:para>Optional explicit session returned by Connect-HomeAssistant. It also accepts pipeline input.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">HomeAssistantConnection</command:parameterValue>
+          <dev:type>
+            <maml:name>HomeAssistantConnection</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="None">
+          <maml:name>EditJson</maml:name>
+          <maml:description>
+            <maml:para>A device and gas edit in JSON. Omit the revision to preview.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="None">
+          <maml:name>ExpectedRevision</maml:name>
+          <maml:description>
+            <maml:para>The revision returned by preview. Supply it to apply the same edit.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="None">
+        <maml:name>Connection</maml:name>
+        <maml:description>
+          <maml:para>Optional explicit session returned by Connect-HomeAssistant. It also accepts pipeline input.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">HomeAssistantConnection</command:parameterValue>
+        <dev:type>
+          <maml:name>HomeAssistantConnection</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="None">
+        <maml:name>EditJson</maml:name>
+        <maml:description>
+          <maml:para>A device and gas edit in JSON. Omit the revision to preview.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="None">
+        <maml:name>ExpectedRevision</maml:name>
+        <maml:description>
+          <maml:para>The revision returned by preview. Supply it to apply the same edit.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>HomeAssistantX.PowerShell.HomeAssistantConnection</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para>An explicit, disposable Home Assistant session passed between cmdlets.</maml:para>
+        </maml:description>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>HomeAssistantX.Energy.HomeAssistantEnergyEditPreview</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>HomeAssistantX.Energy.HomeAssistantEnergyEditResult</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Preview moving one outlet under its meter</maml:title>
+        <dev:code>Edit-HomeAssistantEnergy -EditJson '{"devices":[{"statisticId":"sensor.outlet_energy","powerEntityId":"sensor.outlet_power","upstreamStatisticId":"sensor.circuit_energy"}]}'</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -5178,7 +5307,7 @@
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="None">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="None">
           <maml:name>MediaContentId</maml:name>
           <maml:description>
             <maml:para>Optional media selector for browsing and searching; required and positional only with -Resolve.</maml:para>
@@ -5217,7 +5346,7 @@
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="None">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="None">
           <maml:name>MediaContentId</maml:name>
           <maml:description>
             <maml:para>Optional media selector for browsing and searching; required and positional only with -Resolve.</maml:para>
@@ -5307,7 +5436,7 @@
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="None">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="None">
           <maml:name>MediaContentId</maml:name>
           <maml:description>
             <maml:para>Optional media selector for browsing and searching; required and positional only with -Resolve.</maml:para>
@@ -5370,7 +5499,7 @@
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="None">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="None">
           <maml:name>MediaContentId</maml:name>
           <maml:description>
             <maml:para>Optional media selector for browsing and searching; required and positional only with -Resolve.</maml:para>
@@ -5710,7 +5839,7 @@
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="None">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="None">
           <maml:name>StatisticId</maml:name>
           <maml:description>
             <maml:para>Filters metadata when used with -Metadata and is required when requesting aggregated values.</maml:para>
@@ -15036,7 +15165,7 @@
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="None">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="None">
           <maml:name>Name</maml:name>
           <maml:description>
             <maml:para>Category name. Mandatory when creating and optional when updating.</maml:para>
@@ -20776,7 +20905,7 @@
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="None">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="None">
           <maml:name>Name</maml:name>
           <maml:description>
             <maml:para>Label name. Mandatory when creating and optional when updating.</maml:para>

@@ -66,7 +66,7 @@ raw access for custom integrations.
   updates, and restarts
 - Windows PowerShell 5.1 and PowerShell 7 on Windows, macOS, and Linux
 - .NET Framework 4.7.2, .NET Standard 2.0, and .NET 10 from one package
-- a local .NET 10 MCP server for AI-assisted discovery, diagnostics, and automation drafts
+- a local .NET 10 MCP server for diagnostics, Energy and Recorder queries, and scoped configuration edits
 
 The endpoint-by-endpoint contract is maintained in the
 [Home Assistant support matrix](Docs/SUPPORT.md).
@@ -110,9 +110,9 @@ Home Assistant -> HomeAssistantX -> product mapper -> application model -> UI
 
 ## 📦 Installation
 
-The first public NuGet and PowerShell Gallery packages are pending. The commands
-below apply after publication. Until then, build the repository from source;
-the MCP server can run directly from that checkout.
+Install the SDK from [NuGet](https://www.nuget.org/packages/HomeAssistantX) or the
+module from the [PowerShell Gallery](https://www.powershellgallery.com/packages/HomeAssistantX).
+Build from source to use features added since the latest release.
 
 ### .NET
 
@@ -136,11 +136,11 @@ Install-Module -Name HomeAssistantX -AllowClobber -Force
 
 ## AI access through MCP
 
-The separate `HomeAssistantX.Mcp` host uses the same C# client as the PowerShell
-module and Windows applications. It offers entity and action discovery, issues,
-updates, system logs, automation inspection, draft validation, and guarded
-automation definition saves. It uses local stdio, so the Home Assistant token
-stays in the local process environment. See [MCP setup and workflow](Docs/MCP.md).
+The `HomeAssistantX.Mcp` host uses the same C# client as the PowerShell module.
+It covers entity and action discovery, Repairs, logs, automation drafts, Energy
+dashboard and Recorder reads, and scoped configuration edits. Run it as a local
+.NET tool or build the Codex plugin to install it with the operating skill.
+See [MCP and Codex plugin setup](Docs/MCP.md).
 
 ## 🚀 PowerShell quick start
 

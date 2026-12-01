@@ -1,3 +1,5 @@
+using ModelContextProtocol;
+
 namespace HomeAssistantX.Mcp;
 
 public sealed record HomeAssistantMcpAccess(bool AllowChanges)
@@ -6,8 +8,8 @@ public sealed record HomeAssistantMcpAccess(bool AllowChanges)
     {
         if (!AllowChanges)
         {
-            throw new InvalidOperationException(
-                "Automation changes are disabled. Restart the MCP server with HOMEASSISTANTX_MCP_ALLOW_CHANGES=true to enable them.");
+            throw new McpException(
+                "Home Assistant changes are disabled. Restart the MCP server with HOMEASSISTANTX_MCP_ALLOW_CHANGES=true to enable them.");
         }
     }
 }

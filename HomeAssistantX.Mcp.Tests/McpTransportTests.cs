@@ -62,13 +62,27 @@ public sealed class McpTransportTests
             },
             cancellationToken: timeout.Token);
         Assert.True(result.IsError);
+
+        var preview = Assert.Single(tools, tool => tool.Name == "preview_home_energy_edit");
+        Assert.True(preview.ProtocolTool.Annotations?.ReadOnlyHint);
+        var energySave = Assert.Single(tools, tool => tool.Name == "apply_home_energy_edit");
+        var energyResult = await client.CallToolAsync(
+            energySave.Name,
+            new Dictionary<string, object?>
+            {
+                ["edit"] = new { devices = new[] { new { statisticId = "sensor.contract_energy" } } },
+                ["expectedRevision"] = "previous"
+            },
+            cancellationToken: timeout.Token);
+        Assert.True(energyResult.IsError);
+        Assert.Contains("disabled", string.Join(" ", energyResult.Content.Select(content => content.ToString())), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public async Task AutomationWriteGateFailsBeforeContactingHomeAssistant()
     {
         using var client = HomeAssistantClient.Create(new Uri("http://127.0.0.1:1/"), "test-token");
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var exception = await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() =>
             HomeAssistantMcpTools.SaveHomeAutomationDefinition(
                 client,
                 new HomeAssistantMcpAccess(false),

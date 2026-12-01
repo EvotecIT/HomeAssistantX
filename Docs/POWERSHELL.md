@@ -141,7 +141,7 @@ Invoke-HomeAssistantAction vacuum send_command `
 | Discover and invoke actions | `Get-HomeAssistantAction`, `Invoke-HomeAssistantAction` |
 | Typed everyday controls | `Set-HomeAssistantLight`, `Set-HomeAssistantSwitch`, `Set-HomeAssistantClimate`, `Set-HomeAssistantCover`, `Set-HomeAssistantMediaPlayer`, `Invoke-HomeAssistantRemote`, `Set-HomeAssistantLock`, `Invoke-HomeAssistantRoutine`, `Set-HomeAssistantFan`, `Set-HomeAssistantValve`, `Set-HomeAssistantVacuum`, `Set-HomeAssistantLawnMower`, `Set-HomeAssistantAlarm`, `Set-HomeAssistantSiren`, `Set-HomeAssistantHumidifier`, `Set-HomeAssistantWaterHeater`, `Set-HomeAssistantHelper` |
 | Read current/history/logbook | `Get-HomeAssistantEntity`, `Get-HomeAssistantHistory`, `Get-HomeAssistantLogbook` |
-| Energy and Recorder statistics | `Get/Set-HomeAssistantEnergy`, `Get/Set/Remove/Test-HomeAssistantStatistic`, `Invoke-HomeAssistantRecorderMaintenance` |
+| Energy and Recorder statistics | `Get/Set/Edit-HomeAssistantEnergy`, `Get/Set/Remove/Test-HomeAssistantStatistic`, `Invoke-HomeAssistantRecorderMaintenance` |
 | Weather | `Get-HomeAssistantWeather`, `Receive-HomeAssistantWeatherForecast` |
 | Cameras | `Get/Set-HomeAssistantCamera`, `Export-HomeAssistantCameraSnapshot` |
 | Media browsing | `Get-HomeAssistantMedia` |

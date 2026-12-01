@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using HomeAssistantX.Exceptions;
 using HomeAssistantX.Models;
 using HomeAssistantX.Protocol;
@@ -7,7 +7,7 @@ using HomeAssistantX.WebSockets;
 namespace HomeAssistantX.Registries;
 
 /// <summary>Loads and manages Home Assistant registries.</summary>
-public sealed class HomeAssistantRegistryClient
+public sealed partial class HomeAssistantRegistryClient
 {
     private readonly HomeAssistantWebSocketClient _webSocket;
 

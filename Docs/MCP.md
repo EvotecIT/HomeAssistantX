@@ -1,83 +1,63 @@
 # HomeAssistantX MCP server
 
-The MCP server lets an AI client inspect a Home Assistant installation, find
-entities and actions, diagnose common issues, and prepare automations through
-the same HomeAssistantX library used by C# and PowerShell. It runs locally over
-stdio. The host targets .NET 10; the shared library still supports `net472`,
-`netstandard2.0`, and `net10.0`.
+HomeAssistantX provides a local stdio MCP server for Home Assistant discovery, diagnostics, Energy and Recorder queries, and reviewed configuration edits. It uses the same SDK as the PowerShell module and needs .NET 10.
 
-## Start from source
+## Connect
 
-Build `HomeAssistantX.slnx` with the .NET 10 SDK. Give the MCP process the URL
-and a Home Assistant long-lived access token through its environment:
+Install the published [.NET tool](https://www.nuget.org/packages/HomeAssistantX.Mcp) using the .NET 10 SDK.
 
 ```powershell
-$env:HOMEASSISTANTX_URL = 'http://homeassistant.local:8123/'
-$env:HOMEASSISTANTX_TOKEN = '<token from your local secret store>'
-dotnet run --project HomeAssistantX.Mcp --configuration Release
+dotnet tool install --global HomeAssistantX.Mcp
 ```
 
-Configure your MCP client to start the built `HomeAssistantX.Mcp` executable
-with those environment variables. Keep the token in your local secret store or
-the MCP client's private configuration; do not commit it to a project file.
-The server writes protocol messages to stdout and diagnostics to stderr.
+Configure the client to launch `homeassistantx-mcp` with `HOMEASSISTANTX_URL` and `HOMEASSISTANTX_TOKEN` in its process environment. Supply credentials from a local secret store. The server sends protocol messages to stdout and diagnostics to stderr.
 
-The first public NuGet and PowerShell Gallery releases are pending. The MCP
-host is currently built from source. Once `HomeAssistantX.Mcp` is published as a
-.NET tool, users can install it with `dotnet tool install --global HomeAssistantX.Mcp`
-and configure their MCP client to run `homeassistantx-mcp`.
+Version 0.1.1 covers discovery, Repairs, logs, traces and automations. Use the plugin built from this checkout for the Energy, Recorder and registry tools until they reach the published tool.
 
-## Ask for a diagnosis
+## Package the Codex plugin
 
-Use `get_home_overview` to see installation capabilities and counts, then
-`get_home_issues`, `get_home_updates`, and `get_home_errors` for details. An
-unavailable integration API can fail its own tool call; the other tools remain
-usable. The overview returns a null issue count when Repairs is not installed.
-The issues tool lists active, nonignored issues. Log entries may contain private
-information from the home, so review them before sharing an AI transcript.
+```powershell
+./Build/Build-CodexPlugin.ps1 -Destination ./artifacts/homeassistantx
+```
 
-For a failing automation or script, use `get_home_traces` with its item ID to
-see up to 20 recent runs, their outcome, last step, and error. Pass one returned
-run ID to `get_home_trace` when you need the detailed execution path. A trace
-can include private state or action data, so review it before sharing the AI
-transcript.
+The output is a local marketplace with the packaged plugin under `plugins/homeassistantx`. It contains the Codex manifest, the operating skill, the MCP configuration, and the framework-dependent server. Codex launches the bundled server with `dotnet` from PATH and forwards `HOMEASSISTANTX_URL`, `HOMEASSISTANTX_TOKEN`, and the optional `HOMEASSISTANTX_MCP_ALLOW_CHANGES` from its launch environment. Set those variables through your trusted local launcher before starting Codex. The plugin configuration contains only the variable names.
 
-Use `find_home_entities` to resolve a room, device, or entity and
-`get_home_actions` to inspect the actions and fields the connected installation
-actually offers. These tools also work with custom integrations.
+```powershell
+codex plugin marketplace add ./artifacts/homeassistantx
+codex plugin add homeassistantx@homeassistantx-local
+```
+
+You can also install HomeAssistantX from the local catalog in the desktop app. See [local plugin setup](https://developers.openai.com/plugins/build/plugins#install-a-local-plugin-manually) for marketplace details.
+
+For development, use the same environment and run `dotnet run --project HomeAssistantX.Mcp --configuration Release`.
+
+## Inspect and edit Home Assistant
+
+| Task | Tools |
+| --- | --- |
+| Discover entities and check availability | `get_home_overview`, `find_home_entities` |
+| Diagnose issues, logs and executions | `get_home_issues`, `get_home_errors`, `get_home_traces`, `get_home_trace` |
+| Read Energy sources, device hierarchy and validation | `get_home_energy` |
+| Check units, sums and means for exact IDs | `get_home_statistic_metadata` |
+| Read bounded and dated consumption or power aggregates | `get_home_statistics` |
+| Add or replace meters, change upstream links, or switch the existing gas source and unit price | `preview_home_energy_edit`, `apply_home_energy_edit` |
+| Inspect registry assignment and indexed references | `get_home_entity_configuration` |
+| Move an explicit entity area to its device or disable one entity | `move_home_entity_area_to_device`, `disable_home_entity` |
+
+Recorder queries use explicit start and end times with offsets. Use `Change` for cumulative consumption and `Mean` for power. Use a short window for five-minute samples.
+
+For Energy edits use the same edit reviewed in preview with the returned revision. If the revision is stale, review a new preview. The SDK preserves fields outside the edit, rejects invalid upstream relationships, rereads the affected collections and returns Home Assistant validation. Home Assistant lacks an atomic compare-and-swap, so concurrent editors can still race during the save itself. Validation warnings in a successful response describe the saved state.
+
+For registry changes check automations, templates and dashboards. The reference index covers references the server can discover. Disabling an entity does not issue its device action. A subsequent restart or reload is a separate operation.
 
 ## Prepare an automation
 
-1. Find the entities and action fields the automation will use.
-2. Write a complete Home Assistant automation JSON definition with `triggers`
-   and `actions` (or the singular `trigger` and `action` forms).
-3. Call `validate_home_automation_draft` and inspect Home Assistant's trigger,
-   condition, and action validation response. This does not save the draft.
-4. For a new automation, choose a configuration ID and use revision `new`.
-   For an existing automation, call `get_home_automation_definition` and use
-   its returned `Revision` when saving your edited definition.
-5. Start the server with `HOMEASSISTANTX_MCP_ALLOW_CHANGES=true` to enable
-   `save_home_automation_definition`. Review the draft and target before
-   calling the save tool.
+Use `get_home_actions` to inspect available actions. Read the editable definition with `get_home_automation_definition`, then run `validate_home_automation_draft` on the draft. Submit the full definition to `save_home_automation_definition` with its current revision, or the literal `new` for creation. Validation checks the definition fragments. Home Assistant validates the complete definition when saving.
 
-The revision check catches an edit made between reading and submitting a
-definition. Home Assistant's configuration API does not provide an atomic
-compare-and-swap, so another edit made during the save can still race. The
-save tool applies to administrator-managed automation definitions; it does not
-edit YAML files or install integrations. Validation checks the individual
-trigger, condition, and action fragments and is not a guarantee that Home
-Assistant will accept the complete definition.
+Writes are off by default. Launch the local server with `HOMEASSISTANTX_MCP_ALLOW_CHANGES=true` only for authorized changes. The connected Home Assistant token also needs administrator access. Logs, traces and configuration can contain private information.
 
-Writes are disabled by default. The opt-in affects only this local MCP
-process. Home Assistant must also authorize the access token for automation
-configuration changes.
+## PowerShell and .NET
 
-## C# and PowerShell equivalents
+Use `Get-HomeAssistantEnergy`, `Get-HomeAssistantStatistic`, `Get-HomeAssistantEntity` and `Get-HomeAssistantIssue` from PowerShell. Preview with `Edit-HomeAssistantEnergy -EditJson`, then pass the returned revision to apply. The apply supports `-WhatIf` and `-Confirm`. Use `Set-HomeAssistantEnergy` when intentionally replacing an entire preferences collection.
 
-Applications can use `HomeAssistantClient.Inventory`, `.Services`,
-`.Operations`, `.System.ValidateConfigAsync`, and `.Automations` directly. The
-PowerShell module exposes `Get-HomeAssistantEntity`,
-`Get-HomeAssistantAction`, `Get-HomeAssistantIssue`, `Get-HomeAssistantUpdate`,
-`Get-HomeAssistantLog`, `Get-HomeAssistantAutomation`, and
-`Set-HomeAssistantAutomation`. PowerShell's write command supports `-WhatIf`
-and `-Confirm`; it does not use the MCP revision guard.
+The .NET equivalents are `HomeAssistantClient.Energy`, `.Recorder`, `.Registries`, `.Inventory`, `.Operations` and `.Automations`.

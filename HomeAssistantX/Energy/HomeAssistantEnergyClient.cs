@@ -10,7 +10,7 @@ using HomeAssistantX.WebSockets;
 namespace HomeAssistantX.Energy;
 
 /// <summary>Reads, validates, and configures Home Assistant Energy data.</summary>
-public sealed class HomeAssistantEnergyClient
+public sealed partial class HomeAssistantEnergyClient
 {
     private readonly HomeAssistantWebSocketClient _webSocket;
     private readonly HomeAssistantRestClient _rest;

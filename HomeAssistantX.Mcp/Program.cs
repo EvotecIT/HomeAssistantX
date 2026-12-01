@@ -24,7 +24,9 @@ builder.Services.AddSingleton(new HomeAssistantMcpAccess(
         "true", StringComparison.OrdinalIgnoreCase)));
 builder.Services.AddMcpServer()
     .WithStdioServerTransport()
-    .WithTools<HomeAssistantMcpTools>();
+    .WithTools<HomeAssistantMcpTools>()
+    .WithTools<HomeAssistantMcpEnergyTools>()
+    .WithTools<HomeAssistantMcpRegistryTools>();
 
 await builder.Build().RunAsync();
 return 0;

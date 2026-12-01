@@ -2,7 +2,7 @@
 Module Name: HomeAssistantX
 Module Guid: 9c949e39-7bcb-41a2-ab01-ca4e6fe1dc27
 Download Help Link: https://github.com/EvotecIT/HomeAssistantX
-Help Version: 0.1.0
+Help Version: 0.1.2
 Locale: en-US
 ---
 # HomeAssistantX Module
@@ -15,6 +15,9 @@ Creates, verifies, and optionally stores the runspace's default Home Assistant c
 
 ### [Disconnect-HomeAssistant](Disconnect-HomeAssistant.md)
 Closes the supplied connection or the current runspace default.
+
+### [Edit-HomeAssistantEnergy](Edit-HomeAssistantEnergy.md)
+Previews or applies scoped device and gas-source changes to the Energy dashboard.
 
 ### [Export-HomeAssistantCameraSnapshot](Export-HomeAssistantCameraSnapshot.md)
 Exports one bounded camera snapshot through an atomic local-file replacement.

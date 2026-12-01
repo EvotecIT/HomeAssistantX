@@ -1,4 +1,4 @@
-A assembly-identity("HomeAssistantX, Version=0.1.0.0, Culture=neutral, PublicKeyToken=null")
+A assembly-identity("HomeAssistantX, Version=0.1.2.0, Culture=neutral, PublicKeyToken=null")
 T before-field-init sealed class HomeAssistantX.Authentication.HomeAssistantOAuthClient : System.IDisposable
   C special-name HomeAssistantX.Authentication.HomeAssistantOAuthClient(System.Uri baseUri, System.Net.Http.HttpClient? httpClient = null)
   M instance System.Uri BuildAuthorizationUri(System.Uri clientId, System.Uri redirectUri, System.String state)
@@ -623,12 +623,34 @@ T before-field-init sealed class HomeAssistantX.Discovery.HomeAssistantDiscovery
   C special-name HomeAssistantX.Discovery.HomeAssistantDiscoveryClient()
   M instance System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<HomeAssistantX.Discovery.HomeAssistantDiscoveredInstance>> DiscoverAsync(System.Nullable<System.TimeSpan> timeout = null, System.Threading.CancellationToken cancellationToken = null)
 T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyClient
+  M instance System.Threading.Tasks.Task<HomeAssistantX.Energy.HomeAssistantEnergyEditResult> ApplyEditAsync(HomeAssistantX.Energy.HomeAssistantEnergyEdit edit, System.String expectedRevision, System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<HomeAssistantX.Energy.HomeAssistantFossilEnergyPeriod>> GetFossilEnergyConsumptionAsync(System.DateTimeOffset start, System.DateTimeOffset end, System.Collections.Generic.IReadOnlyCollection<System.String> energyStatisticIds, System.String co2StatisticId, HomeAssistantX.Energy.HomeAssistantEnergyPeriod period, System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<HomeAssistantX.Energy.HomeAssistantEnergyInfo> GetInfoAsync(System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<HomeAssistantX.Energy.HomeAssistantEnergyPreferences> GetPreferencesAsync(System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<System.String,System.Text.Json.JsonElement>> GetSolarForecastAsync(System.Threading.CancellationToken cancellationToken = null)
+  M instance System.Threading.Tasks.Task<HomeAssistantX.Energy.HomeAssistantEnergyEditPreview> PreviewEditAsync(HomeAssistantX.Energy.HomeAssistantEnergyEdit edit, System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<HomeAssistantX.Energy.HomeAssistantEnergyPreferences> SavePreferencesAsync(HomeAssistantX.Energy.HomeAssistantEnergyPreferencesUpdate update, System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<System.Text.Json.JsonElement> ValidateAsync(System.Threading.CancellationToken cancellationToken = null)
+T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyDeviceEdit
+  C special-name HomeAssistantX.Energy.HomeAssistantEnergyDeviceEdit()
+  P instance System.Boolean ClearPower {get;set;}
+  P instance System.Boolean ClearUpstream {get;set;}
+  P instance System.String? Name {get;set;}
+  P instance System.String? PowerEntityId {get;set;}
+  P instance System.String? ReplacesStatisticId {get;set;}
+  P instance System.String StatisticId {get;set;}
+  P instance System.String? UpstreamStatisticId {get;set;}
+T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyEdit
+  C special-name HomeAssistantX.Energy.HomeAssistantEnergyEdit()
+  P instance System.Collections.Generic.IReadOnlyList<HomeAssistantX.Energy.HomeAssistantEnergyDeviceEdit> Devices {get;set;}
+  P instance HomeAssistantX.Energy.HomeAssistantGasSourceEdit? Gas {get;set;}
+T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyEditPreview
+  P instance System.String Revision {get;}
+  P instance HomeAssistantX.Energy.HomeAssistantEnergyPreferencesUpdate Update {get;}
+T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyEditResult
+  P instance System.Boolean Changed {get;}
+  P instance HomeAssistantX.Energy.HomeAssistantEnergyPreferences Preferences {get;}
+  P instance System.Text.Json.JsonElement Validation {get;}
 T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyInfo
   C special-name HomeAssistantX.Energy.HomeAssistantEnergyInfo()
   P instance json-extension-data System.Collections.Generic.Dictionary<System.String,System.Text.Json.JsonElement> AdditionalData {get;set;}
@@ -654,6 +676,10 @@ T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantFossilEnergy
   C special-name HomeAssistantX.Energy.HomeAssistantFossilEnergyPeriod()
   P instance System.Double EnergyKiloWattHours {get;set;}
   P instance System.DateTimeOffset Start {get;set;}
+T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantGasSourceEdit
+  C special-name HomeAssistantX.Energy.HomeAssistantGasSourceEdit()
+  P instance System.String StatisticId {get;set;}
+  P instance System.String? UnitPriceEntityId {get;set;}
 T before-field-init sealed class HomeAssistantX.Events.HomeAssistantEventClient
   M instance System.Threading.Tasks.Task<System.Text.Json.JsonElement> FireAsync(System.String eventType, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object?>? eventData = null, System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<HomeAssistantX.Subscriptions.IHomeAssistantSubscription> SubscribeAsync(System.String? eventType, System.Func<HomeAssistantX.Models.HomeAssistantEvent,System.Threading.CancellationToken,System.Threading.Tasks.Task> handler, System.Threading.CancellationToken cancellationToken = null)
@@ -664,6 +690,7 @@ T before-field-init sealed class HomeAssistantX.Exceptions.HomeAssistantCommandE
   C special-name HomeAssistantX.Exceptions.HomeAssistantCommandException(System.String code, System.String message, System.String? translationKey = null)
   P instance System.String Code {get;}
   P instance System.String? TranslationKey {get;}
+T before-field-init sealed class HomeAssistantX.Exceptions.HomeAssistantConfigurationEditException : System.InvalidOperationException
 T before-field-init sealed class HomeAssistantX.Exceptions.HomeAssistantConnectionException : HomeAssistantX.Exceptions.HomeAssistantException
   C special-name HomeAssistantX.Exceptions.HomeAssistantConnectionException(System.String message, System.Exception innerException)
 T before-field-init class HomeAssistantX.Exceptions.HomeAssistantException : System.Exception
@@ -1282,9 +1309,14 @@ T before-field-init sealed class HomeAssistantX.Registries.HomeAssistantRegistry
   M instance System.Threading.Tasks.Task<HomeAssistantX.Registries.HomeAssistantLabel> CreateLabelAsync(HomeAssistantX.Registries.HomeAssistantLabelCreate label, System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task DeleteCategoryAsync(System.String scope, System.String categoryId, System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task DeleteLabelAsync(System.String labelId, System.Threading.CancellationToken cancellationToken = null)
+  M instance System.Threading.Tasks.Task<HomeAssistantX.Registries.HomeAssistantEntityRegistryEntry> DisableEntityAsync(System.String entityId, System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<HomeAssistantX.Registries.HomeAssistantCategory>> GetCategoriesAsync(System.String scope, System.Threading.CancellationToken cancellationToken = null)
+  M instance System.Threading.Tasks.Task<HomeAssistantX.Registries.HomeAssistantDeviceRegistryEntry> GetDeviceConfigurationAsync(System.String deviceId, System.Threading.CancellationToken cancellationToken = null)
+  M instance System.Threading.Tasks.Task<HomeAssistantX.Registries.HomeAssistantEntityRegistryEntry> GetEntityConfigurationAsync(System.String entityId, System.Threading.CancellationToken cancellationToken = null)
+  M instance System.Threading.Tasks.Task<System.Text.Json.JsonElement> GetEntityReferencesAsync(System.String entityId, System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<HomeAssistantX.Registries.HomeAssistantLabel>> GetLabelsAsync(System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<HomeAssistantX.Registries.HomeAssistantRegistrySnapshot> GetSnapshotAsync(System.Threading.CancellationToken cancellationToken = null)
+  M instance System.Threading.Tasks.Task<HomeAssistantX.Registries.HomeAssistantEntityRegistryEntry> MoveEntityAreaToDeviceAsync(System.String entityId, System.String expectedAreaId, System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<HomeAssistantX.Registries.HomeAssistantCategory> UpdateCategoryAsync(System.String scope, System.String categoryId, HomeAssistantX.Registries.HomeAssistantCategoryUpdate update, System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<HomeAssistantX.Registries.HomeAssistantLabel> UpdateLabelAsync(System.String labelId, HomeAssistantX.Registries.HomeAssistantLabelUpdate update, System.Threading.CancellationToken cancellationToken = null)
 T before-field-init sealed class HomeAssistantX.Registries.HomeAssistantRegistrySnapshot
