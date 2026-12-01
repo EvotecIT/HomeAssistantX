@@ -288,11 +288,11 @@
       <command:verb>Edit</command:verb>
       <command:noun>HomeAssistantEnergy</command:noun>
       <maml:description>
-        <maml:para>Previews or applies scoped device and gas-source changes to the Energy dashboard.</maml:para>
+        <maml:para>Previews or applies scoped source and device changes to the Energy dashboard.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Previews or applies scoped device and gas-source changes to the Energy dashboard.</maml:para>
+      <maml:para>Previews or applies scoped source and device changes to the Energy dashboard.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -312,7 +312,7 @@
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="None">
           <maml:name>EditJson</maml:name>
           <maml:description>
-            <maml:para>A device and gas edit in JSON. Omit the revision to preview.</maml:para>
+            <maml:para>An Energy source edit, device edit, or device removal in JSON. Omit the revision to preview.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -351,7 +351,7 @@
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="None">
         <maml:name>EditJson</maml:name>
         <maml:description>
-          <maml:para>A device and gas edit in JSON. Omit the revision to preview.</maml:para>
+          <maml:para>An Energy source edit, device edit, or device removal in JSON. Omit the revision to preview.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>

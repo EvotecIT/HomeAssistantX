@@ -27,7 +27,7 @@ builder.Services.AddMcpServer()
     .WithTools<HomeAssistantMcpTools>()
     .WithTools<HomeAssistantMcpEntityReadTools>()
     .WithTools<HomeAssistantMcpDashboardTools>()
-    .WithTools<HomeAssistantMcpEnergyTools>()
+    .WithHomeAssistantEnergyTools()
     .WithTools<HomeAssistantMcpRegistryTools>();
 
 await builder.Build().RunAsync();

@@ -14,11 +14,14 @@ public sealed partial class HomeAssistantEnergyClient
 {
     private readonly HomeAssistantWebSocketClient _webSocket;
     private readonly HomeAssistantRestClient _rest;
+    private readonly HomeAssistantRecorderClient _recorder;
 
-    internal HomeAssistantEnergyClient(HomeAssistantWebSocketClient webSocket, HomeAssistantRestClient rest)
+    internal HomeAssistantEnergyClient(
+        HomeAssistantWebSocketClient webSocket, HomeAssistantRestClient rest, HomeAssistantRecorderClient recorder)
     {
         _webSocket = webSocket;
         _rest = rest;
+        _recorder = recorder;
     }
 
     public async Task<HomeAssistantEnergyPreferences> GetPreferencesAsync(CancellationToken cancellationToken = default)
