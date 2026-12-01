@@ -84,7 +84,7 @@ public sealed class EnergyLivePowerContractTests
                 """
         };
         const string readings = """
-            {"entity_id":"sensor.grid_net","state":"300","attributes":{"unit_of_measurement":"W"}},
+            {"entity_id":"sensor.grid_net","state":"310","attributes":{"unit_of_measurement":"W"}},
             {"entity_id":"sensor.grid_in","state":"0.4","attributes":{"unit_of_measurement":"kW"}},
             {"entity_id":"sensor.battery_out","state":"80","attributes":{"unit_of_measurement":"W"}},
             {"entity_id":"sensor.battery_in","state":"20","attributes":{"unit_of_measurement":"W"}}
@@ -100,7 +100,9 @@ public sealed class EnergyLivePowerContractTests
         Assert.Equal(80d, summary.BatteryDischargeWatts);
         Assert.Equal(20d, summary.BatteryChargeWatts);
         Assert.Equal(360d, summary.HomeConsumptionWatts);
-        Assert.Equal("sensor.grid_out", Assert.Single(summary.Sources, source => source.Type == "grid").ToReading!.EntityId);
+        var grid = Assert.Single(summary.Sources, source => source.Type == "grid");
+        Assert.Equal(310d, grid.Reading.Watts);
+        Assert.Equal("sensor.grid_out", grid.ToReading!.EntityId);
 
         server.SetStates("[" + readings + "]");
         var partial = await client.Energy.GetLivePowerSummaryAsync();
