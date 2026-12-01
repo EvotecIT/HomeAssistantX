@@ -1,3 +1,5 @@
+using HomeAssistantX.Authentication;
+using HomeAssistantX.Configuration;
 using HomeAssistantX.Mcp;
 using HomeAssistantX.Tests.Infrastructure;
 using ModelContextProtocol.Client;
@@ -179,13 +181,47 @@ public sealed class McpTransportTests
     }
 
     [Fact]
-    public async Task AutomationRevisionHonorsCancellationForLargeDefinitions()
+    public async Task AutomationRevisionRejectsCanceledRequests()
     {
-        using var document = JsonDocument.Parse("{\"payload\":\"" + new string('x', 16_000_000) + "\"}");
+        using var document = JsonDocument.Parse("{\"alias\":\"Morning routine\"}");
         using var canceled = new CancellationTokenSource();
-        canceled.CancelAfter(TimeSpan.FromMilliseconds(1));
+        canceled.Cancel();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             HomeAssistantMcpRevision.CreateAsync(document.RootElement, canceled.Token));
+        Assert.Equal(canceled.Token, exception.CancellationToken);
+    }
+
+    [Fact]
+    public async Task AutomationDefinitionReadCancelsWhileWaitingForHomeAssistant()
+    {
+        var handler = new PendingAutomationResponse();
+        using var transport = new HttpClient(handler);
+        using var client = new HomeAssistantClient(
+            new HomeAssistantClientOptions(
+                new Uri("http://127.0.0.1"), new StaticAccessTokenProvider(TestHomeAssistantServer.AccessToken)),
+            transport);
+        using var cancellation = new CancellationTokenSource();
+
+        var read = HomeAssistantMcpTools.GetHomeAutomationDefinition(client, "morning-routine", cancellation.Token);
+        var path = await handler.RequestPath.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("/api/config/automation/config/morning-routine", path);
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => read.WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
+    private sealed class PendingAutomationResponse : HttpMessageHandler
+    {
+        private readonly TaskCompletionSource<string> _requestPath = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource<HttpResponseMessage> _response = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<string> RequestPath => _requestPath.Task;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            _requestPath.TrySetResult(request.RequestUri!.AbsolutePath);
+            return _response.Task.WaitAsync(cancellationToken);
+        }
     }
 }
