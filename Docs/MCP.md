@@ -12,7 +12,7 @@ dotnet tool install --global HomeAssistantX.Mcp
 
 Configure the client to launch `homeassistantx-mcp` with `HOMEASSISTANTX_URL` and `HOMEASSISTANTX_TOKEN` in its process environment. Supply credentials from a local secret store. The server sends protocol messages to stdout and diagnostics to stderr.
 
-Version 0.1.1 covers discovery, Repairs, logs, traces and automations. Use the plugin built from this checkout for the Energy, Recorder and registry tools until they reach the published tool.
+Version 0.1.1 covers discovery, Repairs, logs, traces and automations. Use the plugin built from this checkout for the entity inspection, history, logbook, dashboard, Energy, Recorder and registry tools until they reach the published tool.
 
 ## Package the Codex plugin
 
@@ -38,6 +38,9 @@ For development, use the same environment and run `dotnet run --project HomeAssi
 | Task | Tools |
 | --- | --- |
 | Discover entities and check availability | `get_home_overview`, `find_home_entities` |
+| Read the current state of an exact entity | `get_home_entity_state` |
+| Inspect recorded state changes and logbook events for an exact entity | `get_home_history`, `get_home_logbook` |
+| List Lovelace dashboards and inspect views or raw configuration | `list_home_dashboards`, `get_home_dashboard` |
 | Diagnose issues, logs and executions | `get_home_issues`, `get_home_errors`, `get_home_traces`, `get_home_trace` |
 | Read Energy sources, device hierarchy and validation | `get_home_energy` |
 | Check units, sums and means for exact IDs | `get_home_statistic_metadata` |
@@ -47,6 +50,10 @@ For development, use the same environment and run `dotnet run --project HomeAssi
 | Move an explicit entity area to its device or disable one entity | `move_home_entity_area_to_device`, `disable_home_entity` |
 
 Recorder queries use explicit start and end times with offsets. Use `Change` for cumulative consumption and `Mean` for power. Use a short window for five-minute samples.
+
+History and logbook reads take one exact entity ID, explicit timestamps, and a window up to seven days. They return up to 50 entries by default and accept a limit up to 200. If the result is truncated, narrow the window. History uses Home Assistant's significant-change behavior and may include the state at the start of the window. Use `includeAttributes` on an exact state read when the state value and timestamps are insufficient.
+
+Use the dashboard summary to find view paths. Omit `urlPath` for the default Lovelace dashboard. Supply `viewPath` to read one named view's raw configuration, or use `includeConfiguration` to inspect the whole dashboard, including views without paths or custom configuration. For an automatically generated dashboard without saved configuration, choose another dashboard from the list.
 
 For Energy edits use the same edit reviewed in preview with the returned revision. If the revision is stale, review a new preview. The SDK preserves fields outside the edit, rejects invalid upstream relationships, rereads the affected collections and returns Home Assistant validation. Home Assistant lacks an atomic compare-and-swap, so concurrent editors can still race during the save itself. Validation warnings in a successful response describe the saved state.
 

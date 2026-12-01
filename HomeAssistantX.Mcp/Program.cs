@@ -25,6 +25,8 @@ builder.Services.AddSingleton(new HomeAssistantMcpAccess(
 builder.Services.AddMcpServer()
     .WithStdioServerTransport()
     .WithTools<HomeAssistantMcpTools>()
+    .WithTools<HomeAssistantMcpEntityReadTools>()
+    .WithTools<HomeAssistantMcpDashboardTools>()
     .WithTools<HomeAssistantMcpEnergyTools>()
     .WithTools<HomeAssistantMcpRegistryTools>();
 

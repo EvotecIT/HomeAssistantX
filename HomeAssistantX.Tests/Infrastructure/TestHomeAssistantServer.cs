@@ -285,6 +285,8 @@ internal sealed partial class TestHomeAssistantServer : IDisposable
     public string DashboardListResponseJson { get; set; } =
         "[{\"id\":\"house-main\",\"url_path\":\"house-main\",\"title\":\"House\",\"icon\":\"mdi:home\",\"show_in_sidebar\":true,\"require_admin\":false,\"mode\":\"storage\",\"future_dashboard\":true}]";
 
+    public bool DashboardConfigurationNotFound { get; set; }
+
     public string DashboardMutationResponseJson { get; set; } =
         "{\"id\":\"house-main\",\"url_path\":\"house-main\",\"title\":\"House\",\"show_in_sidebar\":true,\"require_admin\":false,\"mode\":\"storage\"}";
 
@@ -1011,6 +1013,11 @@ internal sealed partial class TestHomeAssistantServer : IDisposable
                 await session.SendResultAsync(id, null, false, _source.Token).ConfigureAwait(false);
                 return;
             case "lovelace/config":
+                if (DashboardConfigurationNotFound)
+                {
+                    await session.SendErrorAsync(id, "config_not_found", "No config found.", "config_not_found", _source.Token).ConfigureAwait(false);
+                    return;
+                }
                 await session.SendResultAsync(id, ParseJson(LovelaceConfigurationResponseJson), false, _source.Token).ConfigureAwait(false);
                 return;
             case "lovelace/resources/list":
