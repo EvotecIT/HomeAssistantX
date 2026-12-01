@@ -1,0 +1,24 @@
+---
+name: homeassistantx
+description: Inspect Home Assistant entities, Repairs, Energy and Recorder data, and apply authorized scoped dashboard or entity registry edits through HomeAssistantX. Use for meter and device hierarchy audits, cost sources, and live Home Assistant troubleshooting.
+---
+
+# HomeAssistantX
+
+Use the connected HomeAssistantX MCP server first for the workflows it exposes. Start with targeted entity lookup, then read the current dashboard or registry configuration. Use the installed HomeAssistantX PowerShell module or SDK for operations absent from MCP.
+
+## Energy and Recorder
+
+- Use `get_home_energy` to read configured sources, device hierarchy and validation.
+- Use `get_home_statistic_metadata` to check units and statistics. A cumulative energy meter needs a sum in kWh or the applicable volume unit. A power sensor uses W or kW and a mean. For recorded use query `get_home_statistics` with `Change`. For power history use `Mean`. Compare aligned time windows and distinguish provider update times from meter reading timestamps.
+- Use `preview_home_energy_edit` for a batch of device changes or for the existing gas source. An outlet metered by an upstream circuit or another outlet belongs beneath that meter. For a strip fed through a metered outlet, link its outlets under the outlet that feeds it.
+- After user authorization, submit the same edit with the preview's revision to `apply_home_energy_edit`. On a stale revision, read current preferences and review a new preview before retrying. Check the returned Home Assistant validation after saving.
+- For gas costs, verify the provider's current meter, reading timestamp, and the currency-per-volume or currency-per-energy price. Vendor invoice totals and unit prices have different meanings.
+
+## Repairs
+
+Use `get_home_issues` and `get_home_entity_configuration`. The reference index covers known references. Inspect dashboard cards and dynamic templates when replacing or disabling an entity. Keep the existing entity ID when moving an entity's explicit area to its device. Related entities may inherit that area. Treat a restart and any device action as separate operations.
+
+## Connection and write access
+
+The bundled .NET 10 server reads `HOMEASSISTANTX_URL` and `HOMEASSISTANTX_TOKEN` from its launch environment. Keep the token in an approved local secret store and pass it only to the intended instance. Write tools require an administrator token, local `HOMEASSISTANTX_MCP_ALLOW_CHANGES=true` opt-in, and user authorization for the change. Verify write workflows against a disposable Home Assistant instance or a loopback test peer.

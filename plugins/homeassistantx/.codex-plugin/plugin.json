@@ -1,0 +1,26 @@
+{
+  "name": "homeassistantx",
+  "version": "0.1.0",
+  "requires_local_executor": true,
+  "description": "Inspect Home Assistant, diagnose Energy and Recorder data, and apply reviewed configuration edits.",
+  "repository": "https://github.com/EvotecIT/HomeAssistantX",
+  "author": {
+    "name": "Evotec"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "HomeAssistantX",
+    "shortDescription": "Inspect and configure Home Assistant",
+    "developerName": "Evotec",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Check my Home Assistant Energy dashboard for configuration issues.",
+      "Compare the power reported by a circuit meter and its outlets."
+    ]
+  }
+}

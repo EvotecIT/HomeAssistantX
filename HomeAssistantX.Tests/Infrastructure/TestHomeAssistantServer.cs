@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
@@ -261,6 +261,9 @@ internal sealed partial class TestHomeAssistantServer : IDisposable
 
     public string SolarForecastResponseJson { get; set; } =
         "{\"entry-solar\":{\"wh_hours\":{\"2026-08-27T10:00:00+00:00\":1250},\"future_provider_field\":true}}";
+
+    public bool PersistScopedConfiguration { get; set; }
+    public string? EditableDeviceRegistryJson { get; set; }
 
     public string EnergyPreferencesResponseJson { get; set; } =
         "{\"energy_sources\":[{\"type\":\"solar\",\"stat_energy_from\":\"sensor.solar_energy\",\"provider_extension\":true}],\"device_consumption\":[{\"stat_consumption\":\"sensor.ev_energy\"}],\"device_consumption_water\":[]}";
@@ -893,6 +896,18 @@ internal sealed partial class TestHomeAssistantServer : IDisposable
                 await session.SendResultAsync(id, null, false, _source.Token).ConfigureAwait(false);
                 await session.SendSubscriptionEventAsync(id, ParseJson(CalendarSubscriptionEventJson), _source.Token).ConfigureAwait(false);
                 return;
+            case "energy/save_prefs" when PersistScopedConfiguration:
+                var energyPreferences = System.Text.Json.Nodes.JsonNode.Parse(EnergyPreferencesResponseJson)!.AsObject();
+                foreach (var property in command.EnumerateObject())
+                {
+                    if (property.Name is "energy_sources" or "device_consumption" or "device_consumption_water")
+                    {
+                        energyPreferences[property.Name] = System.Text.Json.Nodes.JsonNode.Parse(property.Value.GetRawText());
+                    }
+                }
+                EnergyPreferencesResponseJson = energyPreferences.ToJsonString();
+                await session.SendResultAsync(id, ParseJson(EnergyPreferencesResponseJson), false, _source.Token).ConfigureAwait(false);
+                return;
             case "energy/get_prefs":
             case "energy/save_prefs":
                 await session.SendResultAsync(id, ParseJson(EnergyPreferencesResponseJson), false, _source.Token).ConfigureAwait(false);
@@ -1260,6 +1275,29 @@ internal sealed partial class TestHomeAssistantServer : IDisposable
                 return;
             case "config/floor_registry/list":
                 await session.SendResultAsync(id, ParseJson("[{\"floor_id\":\"ground\",\"name\":\"Ground\",\"aliases\":[\"Downstairs\"],\"level\":0}]"), false, _source.Token).ConfigureAwait(false);
+                return;
+            case "config/device_registry/list" when EditableDeviceRegistryJson is not null:
+                await session.SendResultAsync(id, ParseJson(EditableDeviceRegistryJson), false, _source.Token).ConfigureAwait(false);
+                return;
+            case "config/device_registry/update" when PersistScopedConfiguration:
+                var deviceRows = System.Text.Json.Nodes.JsonNode.Parse(EditableDeviceRegistryJson!)!.AsArray();
+                var editedDevice = deviceRows.Single(row => row!["id"]!.GetValue<string>() == command.GetProperty("device_id").GetString())!;
+                editedDevice["area_id"] = command.GetProperty("area_id").GetString();
+                EditableDeviceRegistryJson = deviceRows.ToJsonString();
+                await session.SendResultAsync(id, ParseJson(editedDevice.ToJsonString()), false, _source.Token).ConfigureAwait(false);
+                return;
+            case "config/entity_registry/update" when PersistScopedConfiguration:
+                var entityRows = System.Text.Json.Nodes.JsonNode.Parse(ExtendedEntityRegistryResponseJson!)!.AsObject();
+                var editedEntity = entityRows[command.GetProperty("entity_id").GetString()!]!;
+                foreach (var field in command.EnumerateObject())
+                {
+                    if (field.Name is "area_id" or "disabled_by")
+                    {
+                        editedEntity[field.Name] = System.Text.Json.Nodes.JsonNode.Parse(field.Value.GetRawText());
+                    }
+                }
+                ExtendedEntityRegistryResponseJson = entityRows.ToJsonString();
+                await session.SendResultAsync(id, ParseJson(editedEntity.ToJsonString()), false, _source.Token).ConfigureAwait(false);
                 return;
             case "config/device_registry/list":
                 await session.SendResultAsync(id, ParseJson("[{\"id\":\"device-1\",\"area_id\":\"kitchen\",\"name\":\"Kitchen Sensor\",\"manufacturer\":\"Evotec\",\"config_entries\":[\"entry-1\"]}]"), false, _source.Token).ConfigureAwait(false);

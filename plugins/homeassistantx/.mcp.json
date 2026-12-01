@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "homeassistantx": {
+      "command": "dotnet",
+      "args": [
+        "server/HomeAssistantX.Mcp.dll"
+      ],
+      "cwd": ".",
+      "env_vars": [
+        "HOMEASSISTANTX_URL",
+        "HOMEASSISTANTX_TOKEN",
+        "HOMEASSISTANTX_MCP_ALLOW_CHANGES"
+      ]
+    }
+  }
+}
