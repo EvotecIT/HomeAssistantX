@@ -7,6 +7,12 @@ description: Inspect Home Assistant entities, Repairs, Energy and Recorder data,
 
 Use the connected HomeAssistantX MCP server first for the workflows it exposes. Start with targeted entity lookup, then read the current dashboard or registry configuration. Use the installed HomeAssistantX PowerShell module or SDK for operations absent from MCP.
 
+## Entities and dashboards
+
+- Once you know the exact entity ID, use `get_home_entity_state` for current state and timestamps. Request attributes when they are relevant.
+- Use `get_home_history` for recorded state changes and `get_home_logbook` for activity entries. Give the exact entity ID and a short window with UTC offsets. Narrow the window if the result is truncated.
+- Use `list_home_dashboards` for Lovelace paths and `get_home_dashboard` for view summaries. Request a specific view's configuration when checking cards for an entity reference.
+
 ## Energy and Recorder
 
 - Use `get_home_energy` to read configured sources, device hierarchy and validation.
