@@ -45,7 +45,7 @@ For development, use the same environment and run `dotnet run --project HomeAssi
 | Read Energy sources, device hierarchy and validation | `get_home_energy` |
 | Check units, sums and means for exact IDs | `get_home_statistic_metadata` |
 | Read bounded and dated consumption or power aggregates | `get_home_statistics` |
-| Add or replace meters, change upstream links, or switch the existing gas source and unit price | `preview_home_energy_edit`, `apply_home_energy_edit` |
+| Edit grid, solar, battery, gas, or water and maintain the device hierarchy | `preview_home_energy_edit`, `apply_home_energy_edit` |
 | Inspect registry assignment and indexed references | `get_home_entity_configuration` |
 | Move an explicit entity area to its device or disable one entity | `move_home_entity_area_to_device`, `disable_home_entity` |
 
@@ -55,7 +55,41 @@ History and logbook reads take one exact entity ID, explicit timestamps, and a w
 
 Use the dashboard summary to find view paths. Omit `urlPath` for the default Lovelace dashboard. Supply `viewPath` to read one named view's raw configuration, or use `includeConfiguration` to inspect the whole dashboard, including views without paths or custom configuration. For an automatically generated dashboard without saved configuration, choose another dashboard from the list.
 
-For Energy edits use the same edit reviewed in preview with the returned revision. If the revision is stale, review a new preview. The SDK preserves fields outside the edit, rejects invalid upstream relationships, rereads the affected collections and returns Home Assistant validation. Home Assistant lacks an atomic compare-and-swap, so concurrent editors can still race during the save itself. Validation warnings in a successful response describe the saved state.
+### Energy edits
+
+Read the current configuration with `get_home_energy`. Use `sources` for grid, solar, battery and water. Each entry takes a lowercase `type`, a `fields` object, and an optional `matchStatisticId`. Match one existing source by its exact usage or power statistic. Omit the match to add a source. The SDK retains omitted fields and clears optional fields set to null.
+
+| Source | Editable fields |
+| --- | --- |
+| Grid | `stat_energy_from` (import), `stat_energy_to` (export), `stat_rate` or `power_config`, `cost_adjustment_day`, `stat_cost`, `stat_compensation`, and the entity or fixed prices `entity_energy_price`, `number_energy_price`, `entity_energy_price_export`, `number_energy_price_export` |
+| Solar | `stat_energy_from` (production), `stat_rate`, `config_entry_solar_forecast` |
+| Battery | `stat_energy_from` (discharge), `stat_energy_to` (charge), `stat_rate` or `power_config`, `stat_soc`, `capacity` |
+| Water | `stat_energy_from` (volume), `stat_rate` (flow), `stat_cost`, `entity_energy_price`, `number_energy_price` |
+
+Each source also accepts `name`. Grid edits use the unified grid format. In `power_config`, use one `stat_rate`, one `stat_rate_inverted`, or a pair of `stat_rate_from` and `stat_rate_to`. To switch from that configuration to a standalone `stat_rate`, send `"power_config": null` with the new rate.
+
+Use `gas` to replace the sole configured gas meter and select an optional unit-price entity. Use `devices` to edit electricity meters and their upstream relationships. In `deviceRemovals`, supply an exact `statisticId`. Set `water` for the water-device list. If the target still has a retained child, either edit the child's upstream link in the same batch or opt in with `reparentChildren`. That option moves retained children to the nearest retained upstream meter, or to the top level. A removal changes the dashboard entry.
+
+```json
+{
+  "sources": [
+    {
+      "type": "grid",
+      "matchStatisticId": "sensor.grid_import",
+      "fields": { "stat_energy_to": "sensor.grid_export" }
+    },
+    {
+      "type": "water",
+      "fields": { "stat_energy_from": "sensor.water_total" }
+    }
+  ],
+  "deviceRemovals": [{ "statisticId": "sensor.retired_outlet" }]
+}
+```
+
+Preview checks the proposed source shape and edited device relationships. It also checks available Recorder metadata for the edited sources' totals, rates, and cost statistics. Missing metadata is reported as a warning because a newly configured statistic may still be pending. Review `validationIssues` and `canApply` before using the revision. The SDK rechecks blocking findings before applying and reads back the affected collections afterward.
+
+Core's `energy/validate` checks saved preferences. Its findings appear in the apply result. A preview uses SDK checks and makes no saves. Home Assistant lacks an atomic compare-and-swap, so concurrent editors can still race during the save itself. If the revision is stale, review a new preview.
 
 For registry changes check automations, templates and dashboards. The reference index covers references the server can discover. Disabling an entity does not issue its device action. A subsequent restart or reload is a separate operation.
 

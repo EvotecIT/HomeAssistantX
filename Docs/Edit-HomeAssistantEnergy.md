@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Edit-HomeAssistantEnergy
 ## SYNOPSIS
-Previews or applies scoped device and gas-source changes to the Energy dashboard.
+Previews or applies scoped source and device changes to the Energy dashboard.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -15,7 +15,7 @@ Edit-HomeAssistantEnergy -EditJson <string> [-ExpectedRevision <string>] [-Conne
 ```
 
 ## DESCRIPTION
-Previews or applies scoped device and gas-source changes to the Energy dashboard.
+Previews or applies scoped source and device changes to the Energy dashboard.
 
 ## EXAMPLES
 
@@ -44,7 +44,7 @@ Accept wildcard characters: False
 ```
 
 ### -EditJson
-A device and gas edit in JSON. Omit the revision to preview.
+An Energy source edit, device edit, or device removal in JSON. Omit the revision to preview.
 
 ```yaml
 Type: String

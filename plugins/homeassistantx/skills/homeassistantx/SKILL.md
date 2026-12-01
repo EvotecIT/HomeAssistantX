@@ -17,7 +17,8 @@ Use the connected HomeAssistantX MCP server first for the workflows it exposes. 
 
 - Use `get_home_energy` to read configured sources, device hierarchy and validation.
 - Use `get_home_statistic_metadata` to check units and statistics. A cumulative energy meter needs a sum in kWh or the applicable volume unit. A power sensor uses W or kW and a mean. For recorded use query `get_home_statistics` with `Change`. For power history use `Mean`. Compare aligned time windows and distinguish provider update times from meter reading timestamps.
-- Use `preview_home_energy_edit` for a batch of device changes or for the existing gas source. An outlet metered by an upstream circuit or another outlet belongs beneath that meter. For a strip fed through a metered outlet, link its outlets under the outlet that feeds it.
+- Use `preview_home_energy_edit` for grid, solar, battery and water sources, the existing gas source, device changes, and device removal. Start from the exact statistics in `get_home_energy`. Review the proposed collections and `validationIssues`. Resolve blocking issues and check any Recorder warnings before applying.
+- An outlet metered by an upstream circuit or another outlet belongs beneath that meter. If removing a meter with retained children, plan their upstream links explicitly or review the effect of `reparentChildren`. Set `water` for a removal from the water device list.
 - After user authorization, submit the same edit with the preview's revision to `apply_home_energy_edit`. On a stale revision, read current preferences and review a new preview before retrying. Check the returned Home Assistant validation after saving.
 - For gas costs, verify the provider's current meter, reading timestamp, and the currency-per-volume or currency-per-energy price. Vendor invoice totals and unit prices have different meanings.
 

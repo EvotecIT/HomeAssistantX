@@ -15,9 +15,10 @@ public sealed partial class HomeAssistantEnergyClient
     public async Task<HomeAssistantEnergyEditPreview> PreviewEditAsync(
         HomeAssistantEnergyEdit edit, CancellationToken cancellationToken = default)
     {
-        var current = await GetPreferencesAsync(cancellationToken).ConfigureAwait(false);
-        var update = CreateUpdate(current, edit, cancellationToken);
-        return new HomeAssistantEnergyEditPreview(GetRevision(current, update), update);
+        var current = await GetConfiguredOrEmptyPreferencesAsync(cancellationToken).ConfigureAwait(false);
+        var (update, statistics) = CreateUpdate(current, edit, cancellationToken);
+        var issues = await ValidateSourceStatisticsAsync(statistics, cancellationToken).ConfigureAwait(false);
+        return new HomeAssistantEnergyEditPreview(GetRevision(current, update), update, issues);
     }
 
     /// <summary>Rechecks the revision, saves affected collections, then reads and validates the result.</summary>
@@ -32,16 +33,26 @@ public sealed partial class HomeAssistantEnergyClient
         await _editLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var before = await GetPreferencesAsync(cancellationToken).ConfigureAwait(false);
-            var update = CreateUpdate(before, edit, cancellationToken);
-            if (!string.Equals(GetRevision(before, update), expectedRevision, StringComparison.Ordinal))
+            var before = await GetConfiguredOrEmptyPreferencesAsync(cancellationToken).ConfigureAwait(false);
+            var (update, statistics) = CreateUpdate(before, edit, cancellationToken);
+            RequireRevision(before, update, expectedRevision);
+
+            var issues = await ValidateSourceStatisticsAsync(statistics, cancellationToken).ConfigureAwait(false);
+            var blocking = issues.FirstOrDefault(issue => issue.IsBlocking);
+            if (blocking is not null)
             {
-                throw new HomeAssistantConfigurationEditException("Energy preferences or the edit changed after preview. Preview the edit again.");
+                throw new HomeAssistantConfigurationEditException($"{blocking.StatisticId}: {blocking.Message}");
             }
 
             var changed = !Matches(before, update);
             if (changed)
             {
+                if (statistics.Count > 0)
+                {
+                    // The Recorder request creates another opportunity for a separate client to edit preferences.
+                    var latest = await GetConfiguredOrEmptyPreferencesAsync(cancellationToken).ConfigureAwait(false);
+                    RequireRevision(latest, update, expectedRevision);
+                }
                 await SavePreferencesAsync(update, cancellationToken).ConfigureAwait(false);
             }
 
@@ -61,8 +72,9 @@ public sealed partial class HomeAssistantEnergyClient
     }
 
     private static bool Matches(HomeAssistantEnergyPreferences current, HomeAssistantEnergyPreferencesUpdate update) =>
-        (!update.EnergySources.HasValue || JsonElement.DeepEquals(current.EnergySources, update.EnergySources.Value))
-        && (!update.DeviceConsumption.HasValue || JsonElement.DeepEquals(current.DeviceConsumption, update.DeviceConsumption.Value));
+        (!update.EnergySources.HasValue || SourcePreferencesMatch(current.EnergySources, update.EnergySources.Value))
+        && (!update.DeviceConsumption.HasValue || JsonElement.DeepEquals(current.DeviceConsumption, update.DeviceConsumption.Value))
+        && (!update.DeviceConsumptionWater.HasValue || JsonElement.DeepEquals(current.DeviceConsumptionWater, update.DeviceConsumptionWater.Value));
 
     private static string GetRevision(HomeAssistantEnergyPreferences current, HomeAssistantEnergyPreferencesUpdate update)
     {
@@ -78,68 +90,115 @@ public sealed partial class HomeAssistantEnergyClient
         return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(input))).Replace("-", string.Empty);
     }
 
-    private static HomeAssistantEnergyPreferencesUpdate CreateUpdate(
+    private static void RequireRevision(
+        HomeAssistantEnergyPreferences current, HomeAssistantEnergyPreferencesUpdate update, string expectedRevision)
+    {
+        if (!string.Equals(GetRevision(current, update), expectedRevision, StringComparison.Ordinal))
+        {
+            throw new HomeAssistantConfigurationEditException("Energy preferences or the edit changed after preview. Preview the edit again.");
+        }
+    }
+
+    /// <summary>Reads configured preferences or the empty starting point reported by an unconfigured Energy dashboard.</summary>
+    internal async Task<HomeAssistantEnergyPreferences> GetConfiguredOrEmptyPreferencesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await GetPreferencesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (HomeAssistantCommandException exception) when (exception.Code == "not_found")
+        {
+            var empty = JsonSerializer.SerializeToElement(Array.Empty<object>());
+            return new HomeAssistantEnergyPreferences
+            {
+                EnergySources = empty,
+                DeviceConsumption = empty,
+                DeviceConsumptionWater = empty
+            };
+        }
+    }
+
+    private static (HomeAssistantEnergyPreferencesUpdate Update, IReadOnlyList<SourceStatistic> Statistics) CreateUpdate(
         HomeAssistantEnergyPreferences current, HomeAssistantEnergyEdit edit, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (edit?.Devices is null || edit.Devices.Count == 0 && edit.Gas is null)
+        if (edit?.Devices is null || edit.Sources is null || edit.DeviceRemovals is null
+            || edit.Devices.Count == 0 && edit.Sources.Count == 0 && edit.DeviceRemovals.Count == 0 && edit.Gas is null)
         {
-            throw new ArgumentException("Supply at least one device or gas edit.", nameof(edit));
+            throw new ArgumentException("Supply at least one Energy source, device edit, or device removal.", nameof(edit));
         }
 
         var update = new HomeAssistantEnergyPreferencesUpdate();
-        if (edit.Devices.Count > 0)
+        var removals = ValidateDeviceRemovals(edit, cancellationToken);
+        var electricityRemovals = removals.Where(removal => !removal.Water).ToArray();
+        var waterRemovals = removals.Where(removal => removal.Water).ToArray();
+        if (edit.Devices.Count > 0 || electricityRemovals.Length > 0)
         {
             var rows = JsonNode.Parse(current.DeviceConsumption.GetRawText())!.AsArray();
             ApplyDeviceEdits(rows, edit.Devices, cancellationToken);
+            ApplyDeviceRemovals(rows, electricityRemovals, cancellationToken);
             update.DeviceConsumption = JsonSerializer.SerializeToElement(rows);
         }
 
-        if (edit.Gas is { } gas)
+        if (waterRemovals.Length > 0)
         {
-            ValidateStatistic(gas.StatisticId, nameof(gas.StatisticId));
-            ValidateEntity(gas.UnitPriceEntityId, nameof(gas.UnitPriceEntityId));
-            if (gas.UnitPriceEntityId is not null && gas.StatisticId.IndexOf(':') >= 0)
-            {
-                throw new ArgumentException("Home Assistant requires a sensor entity to calculate gas cost from a unit price.");
-            }
-            if (gas.StatisticId == gas.UnitPriceEntityId)
-            {
-                throw new ArgumentException("Gas usage and unit price must use different entities.");
-            }
+            var water = current.DeviceConsumptionWater.ValueKind == JsonValueKind.Array
+                ? JsonNode.Parse(current.DeviceConsumptionWater.GetRawText())!.AsArray()
+                : new JsonArray();
+            ApplyDeviceRemovals(water, waterRemovals, cancellationToken);
+            update.DeviceConsumptionWater = JsonSerializer.SerializeToElement(water);
+        }
 
+        IReadOnlyList<SourceStatistic> statistics = Array.Empty<SourceStatistic>();
+        if (edit.Sources.Count > 0 || edit.Gas is not null)
+        {
             var sources = JsonNode.Parse(current.EnergySources.GetRawText())!.AsArray();
-            var matches = sources.OfType<JsonObject>().Where(row => Read(row, "type") == "gas").ToArray();
-            if (matches.Length != 1)
+            statistics = ApplySourceEdits(sources, edit.Sources, cancellationToken);
+            if (edit.Gas is { } gas)
             {
-                throw new HomeAssistantConfigurationEditException("A gas edit requires exactly one existing gas source.");
+                ApplyGasEdit(sources, gas);
             }
-
-            var source = matches[0];
-            source["stat_energy_from"] = gas.StatisticId;
-            source["stat_cost"] = null;
-            source["entity_energy_price"] = gas.UnitPriceEntityId;
-            source["number_energy_price"] = null;
             update.EnergySources = JsonSerializer.SerializeToElement(sources);
         }
 
-        return update;
+        return (update, statistics);
+    }
+
+    private static void ApplyGasEdit(JsonArray sources, HomeAssistantGasSourceEdit gas)
+    {
+        ValidateStatistic(gas.StatisticId, nameof(gas.StatisticId));
+        ValidateEntity(gas.UnitPriceEntityId, nameof(gas.UnitPriceEntityId));
+        if (gas.UnitPriceEntityId is not null && gas.StatisticId.IndexOf(':') >= 0)
+        {
+            throw new ArgumentException("Home Assistant requires a sensor entity to calculate gas cost from a unit price.");
+        }
+        if (gas.StatisticId == gas.UnitPriceEntityId)
+        {
+            throw new ArgumentException("Gas usage and unit price must use different entities.");
+        }
+
+        var matches = sources.OfType<JsonObject>().Where(row => Read(row, "type") == "gas").ToArray();
+        if (matches.Length != 1)
+        {
+            throw new HomeAssistantConfigurationEditException("A gas edit requires exactly one existing gas source.");
+        }
+
+        var source = matches[0];
+        source["stat_energy_from"] = gas.StatisticId;
+        source["stat_cost"] = null;
+        source["entity_energy_price"] = gas.UnitPriceEntityId;
+        source["number_energy_price"] = null;
     }
 
     private static void ApplyDeviceEdits(
         JsonArray rows, IReadOnlyList<HomeAssistantEnergyDeviceEdit> edits, CancellationToken cancellationToken)
     {
-        var index = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
-        foreach (var row in rows.OfType<JsonObject>())
+        if (edits.Count == 0)
         {
-            var id = Read(row, "stat_consumption")!;
-            if (index.ContainsKey(id))
-            {
-                throw new HomeAssistantConfigurationEditException("Energy preferences contain duplicate device statistics.");
-            }
-            index.Add(id, row);
+            return;
         }
 
+        var index = IndexDevices(rows);
         var edited = new HashSet<string>(StringComparer.Ordinal);
         foreach (var edit in edits)
         {
@@ -203,7 +262,28 @@ public sealed partial class HomeAssistantEnergyClient
             index[edit.StatisticId] = item;
         }
 
-        foreach (var id in edited)
+        ValidateDeviceHierarchy(index, edited, cancellationToken);
+    }
+
+    private static Dictionary<string, JsonObject> IndexDevices(JsonArray rows)
+    {
+        var index = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        foreach (var row in rows.OfType<JsonObject>())
+        {
+            var id = Read(row, "stat_consumption")!;
+            if (index.ContainsKey(id))
+            {
+                throw new HomeAssistantConfigurationEditException("Energy preferences contain duplicate device statistics.");
+            }
+            index.Add(id, row);
+        }
+        return index;
+    }
+
+    private static void ValidateDeviceHierarchy(
+        Dictionary<string, JsonObject> index, IEnumerable<string> changed, CancellationToken cancellationToken)
+    {
+        foreach (var id in changed)
         {
             var seen = new HashSet<string>(StringComparer.Ordinal) { id };
             var row = index[id];

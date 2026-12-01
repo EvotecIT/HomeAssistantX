@@ -11,7 +11,7 @@ public sealed class HomeAssistantMcpEnergyTools
     [McpServerTool(Name = "get_home_energy", ReadOnly = true), Description("Read the Energy dashboard sources, device hierarchy, and Home Assistant validation warnings.")]
     public static async Task<object> GetEnergy(HomeAssistantClient client, CancellationToken cancellationToken)
     {
-        var preferences = await client.Energy.GetPreferencesAsync(cancellationToken);
+        var preferences = await client.Energy.GetConfiguredOrEmptyPreferencesAsync(cancellationToken);
         var validation = await client.Energy.ValidateAsync(cancellationToken);
         var info = await client.Energy.GetInfoAsync(cancellationToken);
         return new
@@ -25,17 +25,17 @@ public sealed class HomeAssistantMcpEnergyTools
         };
     }
 
-    [McpServerTool(Name = "preview_home_energy_edit", ReadOnly = true), Description("Preview scoped device-meter and gas-source changes. Shows affected collections and returns a revision. Does not save.")]
+    [McpServerTool(Name = "preview_home_energy_edit", ReadOnly = true), Description("Preview Energy source edits, device meter edits and removals. Returns proposed collections, Recorder findings on edited sources, and the revision needed to apply. Uses no save.")]
     public static Task<HomeAssistantEnergyEditPreview> PreviewEdit(
         HomeAssistantClient client,
-        [Description("Device upserts supply the energy statistic, power entity and upstream statistic. Omit power or upstream fields to retain existing assignments. Set ClearPower or ClearUpstream to clear one. ReplacesStatisticId swaps an existing energy source and carries forward its children. A gas edit replaces the sole existing gas source and selects an optional unit-price entity.")] HomeAssistantEnergyEdit edit,
+        [Description("Sources supports grid, solar, battery and water. Set type and a fields object with native Energy keys such as stat_energy_from, stat_energy_to, stat_rate, name or power_config. Set matchStatisticId to edit an existing source, or omit it to add one. Omitted fields are retained and null clears optional ones. DeviceRemovals uses statisticId, water and reparentChildren. Devices upserts electricity meters and Gas replaces the sole gas source.")] HomeAssistantEnergyEdit edit,
         CancellationToken cancellationToken) => HomeAssistantMcpConfiguration.RunAsync(() => client.Energy.PreviewEditAsync(edit, cancellationToken));
 
-    [McpServerTool(Name = "apply_home_energy_edit", Destructive = false, Idempotent = false), Description("Apply a previously previewed Energy edit with the revision returned by preview, then independently read back the saved configuration and its validation. Requires local write opt-in and a Home Assistant administrator token.")]
+    [McpServerTool(Name = "apply_home_energy_edit", Destructive = true, Idempotent = false), Description("Apply a previously previewed Energy edit with its revision and read back the saved configuration and Core validation. Can remove dashboard device entries. Requires local write opt-in and a Home Assistant administrator token.")]
     public static async Task<object> ApplyEdit(
         HomeAssistantClient client,
         HomeAssistantMcpAccess access,
-        [Description("The same device and gas changes reviewed in preview.")] HomeAssistantEnergyEdit edit,
+        [Description("The same Energy changes reviewed in preview.")] HomeAssistantEnergyEdit edit,
         [Description("Energy revision returned by preview_home_energy_edit.")] string expectedRevision,
         CancellationToken cancellationToken)
     {

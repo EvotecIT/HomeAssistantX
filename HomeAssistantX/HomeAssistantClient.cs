@@ -41,8 +41,8 @@ public sealed class HomeAssistantClient : IDisposable
         Registries = new HomeAssistantRegistryClient(WebSocket);
         Calendars = new HomeAssistantCalendarClient(Rest, WebSocket);
         Notifications = new HomeAssistantNotificationClient(Services, WebSocket);
-        Energy = new HomeAssistantEnergyClient(WebSocket, Rest);
         Recorder = new HomeAssistantRecorderClient(Rest, WebSocket, Services);
+        Energy = new HomeAssistantEnergyClient(WebSocket, Rest, Recorder);
         Weather = new HomeAssistantWeatherClient(States, Services, WebSocket);
         Inventory = new HomeAssistantInventoryClient(Registries, States, Services);
         Controls = new HomeAssistantControlsClient(Services, States, options);

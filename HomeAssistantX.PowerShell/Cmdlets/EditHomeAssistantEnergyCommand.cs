@@ -4,7 +4,7 @@ using HomeAssistantX.Energy;
 
 namespace HomeAssistantX.PowerShell;
 
-/// <summary>Previews or applies scoped device and gas-source changes to the Energy dashboard.</summary>
+/// <summary>Previews or applies scoped source and device changes to the Energy dashboard.</summary>
 /// <example>
 ///   <summary>Preview moving one outlet under its meter</summary>
 ///   <code>Edit-HomeAssistantEnergy -EditJson '{"devices":[{"statisticId":"sensor.outlet_energy","powerEntityId":"sensor.outlet_power","upstreamStatisticId":"sensor.circuit_energy"}]}'</code>
@@ -13,7 +13,7 @@ namespace HomeAssistantX.PowerShell;
 [OutputType(typeof(HomeAssistantEnergyEditPreview), typeof(HomeAssistantEnergyEditResult))]
 public sealed class EditHomeAssistantEnergyCommand : HomeAssistantCmdlet
 {
-    /// <summary>A device and gas edit in JSON. Omit the revision to preview.</summary>
+    /// <summary>An Energy source edit, device edit, or device removal in JSON. Omit the revision to preview.</summary>
     [Parameter(Mandatory = true)]
     [ValidateNotNullOrEmpty]
     public string EditJson { get; set; } = string.Empty;

@@ -265,6 +265,10 @@ internal sealed partial class TestHomeAssistantServer : IDisposable
     public bool PersistScopedConfiguration { get; set; }
     public string? EditableDeviceRegistryJson { get; set; }
 
+    public string? EnergyPostSavePreferencesResponseJson { get; set; }
+    public string? EnergyPreferencesOnRecorderMetadataRequest { get; set; }
+    public bool EnergyPreferencesNotConfigured { get; set; }
+
     public string EnergyPreferencesResponseJson { get; set; } =
         "{\"energy_sources\":[{\"type\":\"solar\",\"stat_energy_from\":\"sensor.solar_energy\",\"provider_extension\":true}],\"device_consumption\":[{\"stat_consumption\":\"sensor.ev_energy\"}],\"device_consumption_water\":[]}";
 
@@ -907,8 +911,12 @@ internal sealed partial class TestHomeAssistantServer : IDisposable
                         energyPreferences[property.Name] = System.Text.Json.Nodes.JsonNode.Parse(property.Value.GetRawText());
                     }
                 }
-                EnergyPreferencesResponseJson = energyPreferences.ToJsonString();
+                EnergyPreferencesResponseJson = EnergyPostSavePreferencesResponseJson ?? energyPreferences.ToJsonString();
+                EnergyPreferencesNotConfigured = false;
                 await session.SendResultAsync(id, ParseJson(EnergyPreferencesResponseJson), false, _source.Token).ConfigureAwait(false);
+                return;
+            case "energy/get_prefs" when EnergyPreferencesNotConfigured:
+                await session.SendErrorAsync(id, "not_found", "No preferences", "not_found", _source.Token).ConfigureAwait(false);
                 return;
             case "energy/get_prefs":
             case "energy/save_prefs":
@@ -930,6 +938,10 @@ internal sealed partial class TestHomeAssistantServer : IDisposable
                 await session.SendResultAsync(id, ParseJson(RecorderMetadataResponseJson), false, _source.Token).ConfigureAwait(false);
                 return;
             case "recorder/get_statistics_metadata":
+                if (EnergyPreferencesOnRecorderMetadataRequest is { } interveningPreferences)
+                {
+                    EnergyPreferencesResponseJson = interveningPreferences;
+                }
                 var recorderMetadata = command.TryGetProperty("statistic_ids", out var requestedStatisticIds)
                     && requestedStatisticIds.ValueKind == JsonValueKind.Array
                     && requestedStatisticIds.EnumerateArray().Any(value => string.Equals(value.GetString(), "sensor.missing", StringComparison.Ordinal))

@@ -640,13 +640,22 @@ T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyDevice
   P instance System.String? ReplacesStatisticId {get;set;}
   P instance System.String StatisticId {get;set;}
   P instance System.String? UpstreamStatisticId {get;set;}
+T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyDeviceRemoval
+  C special-name HomeAssistantX.Energy.HomeAssistantEnergyDeviceRemoval()
+  P instance System.Boolean ReparentChildren {get;set;}
+  P instance System.String StatisticId {get;set;}
+  P instance System.Boolean Water {get;set;}
 T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyEdit
   C special-name HomeAssistantX.Energy.HomeAssistantEnergyEdit()
+  P instance System.Collections.Generic.IReadOnlyList<HomeAssistantX.Energy.HomeAssistantEnergyDeviceRemoval> DeviceRemovals {get;set;}
   P instance System.Collections.Generic.IReadOnlyList<HomeAssistantX.Energy.HomeAssistantEnergyDeviceEdit> Devices {get;set;}
   P instance HomeAssistantX.Energy.HomeAssistantGasSourceEdit? Gas {get;set;}
+  P instance System.Collections.Generic.IReadOnlyList<HomeAssistantX.Energy.HomeAssistantEnergySourceEdit> Sources {get;set;}
 T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyEditPreview
+  P instance System.Boolean CanApply {get;}
   P instance System.String Revision {get;}
   P instance HomeAssistantX.Energy.HomeAssistantEnergyPreferencesUpdate Update {get;}
+  P instance System.Collections.Generic.IReadOnlyList<HomeAssistantX.Energy.HomeAssistantEnergyPreviewIssue> ValidationIssues {get;}
 T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyEditResult
   P instance System.Boolean Changed {get;}
   P instance HomeAssistantX.Energy.HomeAssistantEnergyPreferences Preferences {get;}
@@ -672,6 +681,16 @@ T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyPrefer
   P instance System.Nullable<System.Text.Json.JsonElement> DeviceConsumption {get;set;}
   P instance System.Nullable<System.Text.Json.JsonElement> DeviceConsumptionWater {get;set;}
   P instance System.Nullable<System.Text.Json.JsonElement> EnergySources {get;set;}
+T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyPreviewIssue
+  P instance System.String Code {get;}
+  P instance System.Boolean IsBlocking {get;}
+  P instance System.String Message {get;}
+  P instance System.String StatisticId {get;}
+T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergySourceEdit
+  C special-name HomeAssistantX.Energy.HomeAssistantEnergySourceEdit()
+  P instance System.Text.Json.JsonElement Fields {get;set;}
+  P instance System.String? MatchStatisticId {get;set;}
+  P instance System.String Type {get;set;}
 T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantFossilEnergyPeriod
   C special-name HomeAssistantX.Energy.HomeAssistantFossilEnergyPeriod()
   P instance System.Double EnergyKiloWattHours {get;set;}
