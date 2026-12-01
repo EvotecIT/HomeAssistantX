@@ -43,6 +43,7 @@ For development, use the same environment and run `dotnet run --project HomeAssi
 | List Lovelace dashboards and inspect views or raw configuration | `list_home_dashboards`, `get_home_dashboard` |
 | Diagnose issues, logs and executions | `get_home_issues`, `get_home_errors`, `get_home_traces`, `get_home_trace` |
 | Read Energy sources, device hierarchy and validation | `get_home_energy` |
+| Read current home, grid, solar, battery and device power | `get_home_live_power` |
 | Check units, sums and means for exact IDs | `get_home_statistic_metadata` |
 | Read bounded and dated consumption or power aggregates | `get_home_statistics` |
 | Edit grid, solar, battery, gas, or water and maintain the device hierarchy | `preview_home_energy_edit`, `apply_home_energy_edit` |
@@ -50,6 +51,12 @@ For development, use the same environment and run `dotnet run --project HomeAssi
 | Move an explicit entity area to its device or disable one entity | `move_home_entity_area_to_device`, `disable_home_entity` |
 
 Recorder queries use explicit start and end times with offsets. Use `Change` for cumulative consumption and `Mean` for power. Use a short window for five-minute samples.
+
+Use `get_home_live_power` or the SDK's `Energy.GetLivePowerSummaryAsync` for instantaneous watts. The summary uses the whole-home meter when it is reporting. Otherwise it balances the configured grid, solar and battery sources when all of their live readings are usable. Split grid and battery meters preserve readings in both directions. A directional total is unavailable when any required reading for that direction is missing. The result supports both grid meter formats and includes each meter's report timestamp when Home Assistant provides it.
+
+The tracked device subtotal counts a reporting upstream meter once. Its descendants are still listed for detail. When an upstream reading is missing, the highest reporting descendants contribute instead. Meters must be linked in the Energy dashboard for physical overlap to be recognized. A missing upstream link target, duplicate device statistic or cycle makes the tracked subtotal unavailable. Untracked watts are the difference between home consumption and the available tracked subtotal when both are consistent. This difference can include devices with missing readings.
+
+`maxDevices` limits the displayed meters, ordered by power, and leaves all totals based on the full configured list. This tool reports watts. Use Recorder for kWh today or any other period.
 
 History and logbook reads take one exact entity ID, explicit timestamps, and a window up to seven days. They return up to 50 entries by default and accept a limit up to 200. If the result is truncated, narrow the window. History uses Home Assistant's significant-change behavior and may include the state at the start of the window. Use `includeAttributes` on an exact state read when the state value and timestamps are insufficient.
 

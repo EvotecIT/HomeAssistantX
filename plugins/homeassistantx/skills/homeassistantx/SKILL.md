@@ -15,6 +15,7 @@ Use the connected HomeAssistantX MCP server first for the workflows it exposes. 
 
 ## Energy and Recorder
 
+- Use `get_home_live_power` for current watts, the main power flows, and top measured loads. Use the returned tracked subtotal and upstream links when describing nested meters. Missing readings are unavailable, and a device subtotal can cover only part of the home. Use Recorder for energy in kWh over a period.
 - Use `get_home_energy` to read configured sources, device hierarchy and validation.
 - Use `get_home_statistic_metadata` to check units and statistics. A cumulative energy meter needs a sum in kWh or the applicable volume unit. A power sensor uses W or kW and a mean. For recorded use query `get_home_statistics` with `Change`. For power history use `Mean`. Compare aligned time windows and distinguish provider update times from meter reading timestamps.
 - Use `preview_home_energy_edit` for grid, solar, battery and water sources, the existing gas source, device changes, and device removal. Start from the exact statistics in `get_home_energy`. Review the proposed collections and `validationIssues`. Resolve blocking issues and check any Recorder warnings before applying.
