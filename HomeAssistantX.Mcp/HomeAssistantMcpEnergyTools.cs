@@ -25,6 +25,38 @@ public sealed class HomeAssistantMcpEnergyTools
         };
     }
 
+    [McpServerTool(Name = "get_home_live_power", ReadOnly = true), Description("Summarize current whole-home, grid, solar, battery and device power in watts from Energy dashboard meters. The device subtotal excludes readings already included in live upstream meters. Call for current watts or top measured loads, not historical kWh.")]
+    public static async Task<object> GetLivePower(
+        HomeAssistantClient client,
+        CancellationToken cancellationToken,
+        [Description("Maximum device meters to display, from 1 to 100. The totals always use all configured meters.")] int maxDevices = 25)
+    {
+        if (maxDevices is < 1 or > 100)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxDevices), "Choose between 1 and 100 device meters.");
+        }
+        var summary = await client.Energy.GetLivePowerSummaryAsync(cancellationToken);
+        return new
+        {
+            summary.ObservedAt,
+            summary.HomeConsumptionWatts,
+            summary.HomeConsumptionBasis,
+            summary.GridImportWatts,
+            summary.GridExportWatts,
+            summary.SolarGenerationWatts,
+            summary.BatteryDischargeWatts,
+            summary.BatteryChargeWatts,
+            summary.TrackedDeviceWatts,
+            summary.UntrackedWatts,
+            summary.DeviceHierarchyValid,
+            summary.Sources,
+            TotalDeviceMeters = summary.Devices.Count,
+            ReportingDeviceMeters = summary.Devices.Count(device => device.Reading.Watts.HasValue),
+            Devices = summary.Devices.OrderByDescending(device => device.Reading.Watts.HasValue)
+                .ThenByDescending(device => device.Reading.Watts).Take(maxDevices).ToArray()
+        };
+    }
+
     [McpServerTool(Name = "preview_home_energy_edit", ReadOnly = true), Description("Preview Energy source edits, device meter edits and removals. Returns proposed collections, Recorder findings on edited sources, and the revision needed to apply. Uses no save.")]
     public static Task<HomeAssistantEnergyEditPreview> PreviewEdit(
         HomeAssistantClient client,

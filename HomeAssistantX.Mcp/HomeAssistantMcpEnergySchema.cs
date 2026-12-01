@@ -14,6 +14,7 @@ internal static class HomeAssistantMcpEnergySchema
         Delegate[] tools =
         {
             HomeAssistantMcpEnergyTools.GetEnergy,
+            HomeAssistantMcpEnergyTools.GetLivePower,
             HomeAssistantMcpEnergyTools.PreviewEdit,
             HomeAssistantMcpEnergyTools.ApplyEdit,
             HomeAssistantMcpEnergyTools.GetMetadata,

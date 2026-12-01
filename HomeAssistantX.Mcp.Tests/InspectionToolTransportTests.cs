@@ -119,6 +119,44 @@ public sealed class InspectionToolTransportTests
         Assert.Contains("no saved configuration", Assert.IsType<TextContentBlock>(Assert.Single(generated.Content)).Text);
     }
 
+    [Fact]
+    public async Task LivePowerToolRanksAndLimitsDevicesWithoutLimitingTheSubtotal()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var server = new TestHomeAssistantServer
+        {
+            EnergyPreferencesResponseJson = """
+                {"energy_sources":[],"device_consumption":[
+                    {"stat_consumption":"sensor.small_energy","stat_rate":"sensor.small_power"},
+                    {"stat_consumption":"sensor.large_energy","stat_rate":"sensor.large_power"}
+                ]}
+                """
+        };
+        server.SetStates("""
+            [{"entity_id":"sensor.small_power","state":"20","attributes":{"unit_of_measurement":"W"}},
+             {"entity_id":"sensor.large_power","state":"90","attributes":{"unit_of_measurement":"W"}}]
+            """);
+        await using var client = await ConnectAsync(server, timeout.Token);
+
+        var tools = await client.ListToolsAsync(cancellationToken: timeout.Token);
+        Assert.True(Assert.Single(tools, tool => tool.Name == "get_home_live_power").ProtocolTool.Annotations?.ReadOnlyHint);
+        var result = await CallAsync(client, "get_home_live_power",
+            new Dictionary<string, object?> { ["maxDevices"] = 1 }, timeout.Token);
+        Assert.Equal("Unavailable", Property(result, "homeConsumptionBasis").GetString());
+        Assert.Equal(110d, Property(result, "trackedDeviceWatts").GetDouble());
+        Assert.Equal(2, Property(result, "totalDeviceMeters").GetInt32());
+        var meter = Assert.Single(Property(result, "devices").EnumerateArray());
+        Assert.Equal("sensor.large_energy", Property(meter, "statisticId").GetString());
+        Assert.True(Property(meter, "countedInTrackedPower").GetBoolean());
+        var reading = Property(meter, "reading");
+        Assert.Equal(90d, Property(reading, "watts").GetDouble());
+        Assert.Equal("Available", Property(reading, "status").GetString());
+
+        var error = await client.CallToolAsync("get_home_live_power",
+            new Dictionary<string, object?> { ["maxDevices"] = 0 }, cancellationToken: timeout.Token);
+        Assert.True(error.IsError);
+    }
+
     private static async Task<McpClient> ConnectAsync(TestHomeAssistantServer server, CancellationToken cancellationToken)
     {
         var executable = Environment.GetEnvironmentVariable("HOMEASSISTANTX_MCP_TEST_EXECUTABLE")

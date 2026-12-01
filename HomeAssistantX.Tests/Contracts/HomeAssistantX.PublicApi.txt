@@ -626,6 +626,7 @@ T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyClient
   M instance System.Threading.Tasks.Task<HomeAssistantX.Energy.HomeAssistantEnergyEditResult> ApplyEditAsync(HomeAssistantX.Energy.HomeAssistantEnergyEdit edit, System.String expectedRevision, System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<HomeAssistantX.Energy.HomeAssistantFossilEnergyPeriod>> GetFossilEnergyConsumptionAsync(System.DateTimeOffset start, System.DateTimeOffset end, System.Collections.Generic.IReadOnlyCollection<System.String> energyStatisticIds, System.String co2StatisticId, HomeAssistantX.Energy.HomeAssistantEnergyPeriod period, System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<HomeAssistantX.Energy.HomeAssistantEnergyInfo> GetInfoAsync(System.Threading.CancellationToken cancellationToken = null)
+  M instance System.Threading.Tasks.Task<HomeAssistantX.Energy.HomeAssistantEnergyPowerSummary> GetLivePowerSummaryAsync(System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<HomeAssistantX.Energy.HomeAssistantEnergyPreferences> GetPreferencesAsync(System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<System.String,System.Text.Json.JsonElement>> GetSolarForecastAsync(System.Threading.CancellationToken cancellationToken = null)
   M instance System.Threading.Tasks.Task<HomeAssistantX.Energy.HomeAssistantEnergyEditPreview> PreviewEditAsync(HomeAssistantX.Energy.HomeAssistantEnergyEdit edit, System.Threading.CancellationToken cancellationToken = null)
@@ -640,6 +641,13 @@ T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyDevice
   P instance System.String? ReplacesStatisticId {get;set;}
   P instance System.String StatisticId {get;set;}
   P instance System.String? UpstreamStatisticId {get;set;}
+T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyDevicePower
+  C special-name HomeAssistantX.Energy.HomeAssistantEnergyDevicePower()
+  P instance System.Boolean CountedInTrackedPower {get;}
+  P instance System.String? Name {get;}
+  P instance HomeAssistantX.Energy.HomeAssistantEnergyPowerReading Reading {get;}
+  P instance System.String StatisticId {get;}
+  P instance System.String? UpstreamStatisticId {get;}
 T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyDeviceRemoval
   C special-name HomeAssistantX.Energy.HomeAssistantEnergyDeviceRemoval()
   P instance System.Boolean ReparentChildren {get;set;}
@@ -660,6 +668,10 @@ T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyEditRe
   P instance System.Boolean Changed {get;}
   P instance HomeAssistantX.Energy.HomeAssistantEnergyPreferences Preferences {get;}
   P instance System.Text.Json.JsonElement Validation {get;}
+T json-converter(System.Text.Json.Serialization.JsonStringEnumConverter) enum HomeAssistantX.Energy.HomeAssistantEnergyHomePowerBasis : System.Int32
+  F Unavailable = 0
+  F HomeMeter = 1
+  F ConfiguredSourceBalance = 2
 T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyInfo
   C special-name HomeAssistantX.Energy.HomeAssistantEnergyInfo()
   P instance json-extension-data System.Collections.Generic.Dictionary<System.String,System.Text.Json.JsonElement> AdditionalData {get;set;}
@@ -670,6 +682,34 @@ T enum HomeAssistantX.Energy.HomeAssistantEnergyPeriod : System.Int32
   F Hour = 1
   F Day = 2
   F Month = 3
+T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyPowerReading
+  C special-name HomeAssistantX.Energy.HomeAssistantEnergyPowerReading()
+  P instance System.String? EntityId {get;}
+  P instance System.Nullable<System.DateTimeOffset> LastReported {get;}
+  P instance HomeAssistantX.Energy.HomeAssistantEnergyPowerReadingStatus Status {get;}
+  P instance System.Nullable<System.Double> Watts {get;}
+T json-converter(System.Text.Json.Serialization.JsonStringEnumConverter) enum HomeAssistantX.Energy.HomeAssistantEnergyPowerReadingStatus : System.Int32
+  F NotConfigured = 0
+  F MissingEntity = 1
+  F Unavailable = 2
+  F UnsupportedUnit = 3
+  F InvalidValue = 4
+  F Available = 5
+T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyPowerSummary
+  C special-name HomeAssistantX.Energy.HomeAssistantEnergyPowerSummary()
+  P instance System.Nullable<System.Double> BatteryChargeWatts {get;}
+  P instance System.Nullable<System.Double> BatteryDischargeWatts {get;}
+  P instance System.Boolean DeviceHierarchyValid {get;}
+  P instance System.Collections.Generic.IReadOnlyList<HomeAssistantX.Energy.HomeAssistantEnergyDevicePower> Devices {get;}
+  P instance System.Nullable<System.Double> GridExportWatts {get;}
+  P instance System.Nullable<System.Double> GridImportWatts {get;}
+  P instance HomeAssistantX.Energy.HomeAssistantEnergyHomePowerBasis HomeConsumptionBasis {get;}
+  P instance System.Nullable<System.Double> HomeConsumptionWatts {get;}
+  P instance System.DateTimeOffset ObservedAt {get;}
+  P instance System.Nullable<System.Double> SolarGenerationWatts {get;}
+  P instance System.Collections.Generic.IReadOnlyList<HomeAssistantX.Energy.HomeAssistantEnergySourcePower> Sources {get;}
+  P instance System.Nullable<System.Double> TrackedDeviceWatts {get;}
+  P instance System.Nullable<System.Double> UntrackedWatts {get;}
 T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergyPreferences
   C special-name HomeAssistantX.Energy.HomeAssistantEnergyPreferences()
   P instance json-extension-data System.Collections.Generic.Dictionary<System.String,System.Text.Json.JsonElement> AdditionalData {get;set;}
@@ -691,6 +731,13 @@ T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergySource
   P instance System.Text.Json.JsonElement Fields {get;set;}
   P instance System.String? MatchStatisticId {get;set;}
   P instance System.String Type {get;set;}
+T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantEnergySourcePower
+  C special-name HomeAssistantX.Energy.HomeAssistantEnergySourcePower()
+  P instance HomeAssistantX.Energy.HomeAssistantEnergyPowerReading? FromReading {get;}
+  P instance System.String? Name {get;}
+  P instance HomeAssistantX.Energy.HomeAssistantEnergyPowerReading Reading {get;}
+  P instance HomeAssistantX.Energy.HomeAssistantEnergyPowerReading? ToReading {get;}
+  P instance System.String Type {get;}
 T before-field-init sealed class HomeAssistantX.Energy.HomeAssistantFossilEnergyPeriod
   C special-name HomeAssistantX.Energy.HomeAssistantFossilEnergyPeriod()
   P instance System.Double EnergyKiloWattHours {get;set;}
