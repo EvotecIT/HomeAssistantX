@@ -1,6 +1,4 @@
 using HomeAssistantX.Exceptions;
-using NodaTime;
-using NodaTime.TimeZones;
 
 namespace HomeAssistantX.Protocol;
 
@@ -13,10 +11,6 @@ internal enum HomeAssistantCalendarPeriod
 
 internal static class HomeAssistantCalendarTime
 {
-    private static readonly IReadOnlyDictionary<string, string> IanaTimeZoneIds =
-        TzdbDateTimeZoneSource.Default.CanonicalIdMap.ToDictionary(
-            entry => entry.Key, entry => entry.Value, StringComparer.OrdinalIgnoreCase);
-
     internal static HomeAssistantCalendarZone RequireTimeZone(
         string? timeZoneId,
         string purpose,
@@ -36,9 +30,9 @@ internal static class HomeAssistantCalendarTime
 
     private static HomeAssistantCalendarZone? FindTimeZone(string timeZoneId)
     {
-        if (IanaTimeZoneIds.TryGetValue(timeZoneId, out var ianaId))
+        if (BundledTimeZones.FindIana(timeZoneId) is { } iana)
         {
-            return new HomeAssistantCalendarZone(DateTimeZoneProviders.Tzdb[ianaId]);
+            return new HomeAssistantCalendarZone(iana);
         }
 
         try
@@ -55,9 +49,8 @@ internal static class HomeAssistantCalendarTime
             }
 
             // Older hosts may only resolve their native time-zone identifiers.
-            var mappedId = TzdbDateTimeZoneSource.Default.WindowsToTzdbIds.FirstOrDefault(
-                entry => string.Equals(entry.Key, timeZoneId, StringComparison.OrdinalIgnoreCase)).Value;
-            return mappedId is null ? null : new HomeAssistantCalendarZone(DateTimeZoneProviders.Tzdb[mappedId]);
+            var mapped = BundledTimeZones.FindWindowsFallback(timeZoneId);
+            return mapped is null ? null : new HomeAssistantCalendarZone(mapped);
         }
         catch (InvalidTimeZoneException)
         {
@@ -94,8 +87,7 @@ internal static class HomeAssistantCalendarTime
     {
         if (homeTimeZone.IanaZone is not null)
         {
-            var local = LocalDateTime.FromDateTime(DateTime.SpecifyKind(localBoundary, DateTimeKind.Unspecified));
-            return homeTimeZone.IanaZone.AtLeniently(local).ToDateTimeOffset();
+            return homeTimeZone.IanaZone.ResolveBoundary(localBoundary);
         }
 
         var systemZone = homeTimeZone.SystemZone!;
@@ -142,18 +134,18 @@ internal static class HomeAssistantCalendarTime
     internal static DateTime ToLocalDateTime(DateTimeOffset value, HomeAssistantCalendarZone homeTimeZone)
     {
         if (homeTimeZone.IanaZone is not null)
-            return Instant.FromDateTimeOffset(value).InZone(homeTimeZone.IanaZone).LocalDateTime.ToDateTimeUnspecified();
+            return homeTimeZone.IanaZone.ToLocalDateTime(value);
         return TimeZoneInfo.ConvertTime(value, homeTimeZone.SystemZone!).DateTime;
     }
 }
 
 internal sealed class HomeAssistantCalendarZone
 {
-    internal HomeAssistantCalendarZone(DateTimeZone ianaZone) => IanaZone = ianaZone;
+    internal HomeAssistantCalendarZone(BundledTimeZone ianaZone) => IanaZone = ianaZone;
 
     internal HomeAssistantCalendarZone(TimeZoneInfo systemZone) => SystemZone = systemZone;
 
     internal TimeZoneInfo? SystemZone { get; }
 
-    internal DateTimeZone? IanaZone { get; }
+    internal BundledTimeZone? IanaZone { get; }
 }

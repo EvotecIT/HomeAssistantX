@@ -33,7 +33,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="NodaTime" Version="3.3.3" />
+    <EmbeddedResource Include="Protocol/TimeZones/TimeZoneData.bin.gz"
+                      LogicalName="HomeAssistantX.Protocol.TimeZones.TimeZoneData.bin.gz"
+                      WithCulture="false" />
+    <EmbeddedResource Include="Protocol/TimeZones/TimeZoneData.Notices.txt"
+                      LogicalName="HomeAssistantX.Protocol.TimeZones.TimeZoneData.Notices.txt"
+                      Pack="true" PackagePath="TimeZoneData.Notices.txt" />
     <None Include="..\..\README.md" Pack="true" PackagePath="README.md" />
     <InternalsVisibleTo Include="HomeAssistantX.Tests" />
     <InternalsVisibleTo Include="HomeAssistantX.Mcp" />

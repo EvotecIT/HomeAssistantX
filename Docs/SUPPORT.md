@@ -164,6 +164,21 @@ The following boundaries are intentional:
 | Product device-domain normalization | Consumer-owned | CasaRay/Tactra map joined HA inventory into their own product models and safety/UI policy |
 | HomeKit protocol/bridge | Out of scope | Separate protocol and credential model; not part of HomeAssistantX |
 
+## Calendar time-zone data
+
+Recorder and Energy use the compiled IANA time-zone table bundled in
+`HomeAssistantX.dll` to validate calendar periods. The table includes IANA
+rules and Unicode CLDR Windows mappings. Windows identifiers use the system's
+rules when available. The [data notices](../Sources/HomeAssistantX/Protocol/TimeZones/TimeZoneData.Notices.txt)
+record the bundled versions and are included in the assembly and NuGet package.
+
+To refresh the table, update the version and SHA-256 pins in
+[`Build/Generate-TimeZoneData.py`](../Build/Generate-TimeZoneData.py) and run
+`python3 Build/Generate-TimeZoneData.py` from the repository root on Linux or
+WSL with Python 3.12 or later, Make, and a C compiler. Commit the generated
+table and notices with the pin changes. The generator verifies the Gregorian
+400-year recurrence before it stores a single cycle of future transitions.
+
 ## Evidence
 
 The normal contract suite runs against a real loopback HTTP/WebSocket peer, including rejected-token recovery, exactly-once retry, fragmented and coalesced frames, malformed and oversized batch rejection, out-of-order responses, bounded bodies, OAuth refresh concurrency, cancellation, subscription failure, reconnect, and missed-state reconciliation. It runs on .NET Framework 4.7.2 and .NET 10.
