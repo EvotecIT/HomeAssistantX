@@ -12,7 +12,7 @@ dotnet tool install --global HomeAssistantX.Mcp
 
 Configure the client to launch `homeassistantx-mcp` with `HOMEASSISTANTX_URL` and `HOMEASSISTANTX_TOKEN` in its process environment. Supply credentials from a local secret store. The server sends protocol messages to stdout and diagnostics to stderr.
 
-Version 0.1.1 covers discovery, Repairs, logs, traces and automations. Use the plugin built from this checkout for the entity inspection, history, logbook, dashboard, Energy, Recorder and registry tools until they reach the published tool.
+Use HomeAssistantX.Mcp 0.1.2 or later for entity inspection, history, logbook, dashboards, Energy, Recorder, and registry tools. If you have an older global install, run `dotnet tool update --global HomeAssistantX.Mcp`.
 
 ## Package the Codex plugin
 
@@ -31,7 +31,7 @@ You can also install HomeAssistantX from the local catalog in the desktop app. S
 
 If Codex starts outside your credential-aware shell, use a launcher in your local marketplace copy. Set the server's `command` and `args` in `.mcp.json` to invoke the launcher. Have it read the connection from your OS credential store and start `dotnet server/HomeAssistantX.Mcp.dll` with that environment on the inherited stdin, stdout, and stderr. The launcher must run without interactive prompts or logging on stdout. Keep this configuration local and rebuild it when replacing the marketplace copy.
 
-For development, use the same environment and run `dotnet run --project HomeAssistantX.Mcp --configuration Release`.
+For development, use the same environment and run `dotnet run --project Sources/HomeAssistantX.Mcp --configuration Release`.
 
 ## Inspect and edit Home Assistant
 

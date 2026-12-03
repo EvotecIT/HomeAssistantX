@@ -51,6 +51,7 @@ try {
         @'
 using System;
 using System.Collections.Generic;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using HomeAssistantX;
@@ -74,6 +75,11 @@ public static class PackageContract
         IHomeAssistantAccessTokenRecovery recovery =
             new RefreshingAccessTokenProvider(oauth, clientId, tokens);
         return (RefreshingAccessTokenProvider)recovery;
+    }
+
+    public static HomeAssistantClient CreateClient(HomeAssistantClientOptions options, HttpClient httpClient)
+    {
+        return new HomeAssistantClient(options, httpClient);
     }
 
     public static void ConfigureCoalescedTransport(HomeAssistantClientOptions options)

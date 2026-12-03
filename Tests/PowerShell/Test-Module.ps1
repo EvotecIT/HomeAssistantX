@@ -10,7 +10,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($TestServerPath)) {
-    $TestServerPath = Join-Path $PSScriptRoot '..\..\HomeAssistantX.TestServer\bin\Release\net10.0\HomeAssistantX.TestServer.exe'
+    $TestServerPath = Join-Path $PSScriptRoot '..\HomeAssistantX.TestServer\bin\Release\net10.0\HomeAssistantX.TestServer.exe'
 }
 $resolvedModulePath = if ($PSCmdlet.ParameterSetName -eq 'Manifest') {
     (Resolve-Path -LiteralPath $ModuleManifest).Path

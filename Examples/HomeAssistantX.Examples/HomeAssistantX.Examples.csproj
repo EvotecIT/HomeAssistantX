@@ -6,6 +6,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\HomeAssistantX\HomeAssistantX.csproj" />
+    <ProjectReference Include="..\..\Sources\HomeAssistantX\HomeAssistantX.csproj" />
   </ItemGroup>
 </Project>

@@ -945,8 +945,8 @@ public sealed class PublicApiCompatibilityTests
     [Fact]
     public void NetStandardPublicApiMatchesTheRuntimeSurface()
     {
-        var projectRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
-        var assemblyPath = Path.Combine(projectRoot, "HomeAssistantX", "bin", "Release", "netstandard2.0", "HomeAssistantX.dll");
+        var projectRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        var assemblyPath = Path.Combine(projectRoot, "Sources", "HomeAssistantX", "bin", "Release", "netstandard2.0", "HomeAssistantX.dll");
         Assert.True(File.Exists(assemblyPath), "Build the netstandard2.0 target before running the compatibility suite.");
         var context = new AssemblyLoadContext("HomeAssistantX.PublicApi.netstandard2.0", isCollectible: true);
         try

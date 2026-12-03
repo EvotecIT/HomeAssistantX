@@ -16,6 +16,10 @@
     <PackageReference Include="PowerShellStandard.Library" Version="5.1.1" PrivateAssets="all" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
   <Target Name="RemovePowerShellRuntimeAssemblies" AfterTargets="Build">
     <Delete Files="$(OutDir)System.Management.Automation.dll" />
     <Delete Files="$(OutDir)System.Management.dll" />
