@@ -12,7 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\HomeAssistantX\HomeAssistantX.csproj" />
+    <ProjectReference Include="..\..\Sources\HomeAssistantX\HomeAssistantX.csproj" />
   </ItemGroup>
 
   <ItemGroup>

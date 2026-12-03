@@ -8,7 +8,7 @@
 
 $PowerForgeDevelopmentBinaryLoaded = $false
 # Source development binary loader
-$PowerForgeDevelopmentBinaryRoot = [IO.Path]::GetFullPath([IO.Path]::Combine($PSScriptRoot, 'src', 'HomeAssistantX.PowerShell', 'bin'))
+$PowerForgeDevelopmentBinaryRoot = [IO.Path]::GetFullPath([IO.Path]::Combine($PSScriptRoot, '..', '..', 'Sources', 'HomeAssistantX.PowerShell', 'bin'))
 $PowerForgeDevelopmentBinaryMode = 'Auto'
 $PowerForgeDevelopmentBinaryEnvironmentVariable = 'HOMEASSISTANTX_USE_DEVELOPMENT_BINARIES'
 $PowerForgeDevelopmentConfigurationEnvironmentVariable = 'HOMEASSISTANTX_DEVELOPMENT_CONFIGURATION'

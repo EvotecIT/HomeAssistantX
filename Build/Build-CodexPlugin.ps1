@@ -20,7 +20,7 @@ foreach ($item in '.codex-plugin', '.mcp.json', 'skills') {
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'CodexMarketplace.json') -Destination (Join-Path $catalog 'marketplace.json')
 
-& dotnet publish (Join-Path $repository 'src/HomeAssistantX.Mcp/HomeAssistantX.Mcp.csproj') --configuration Release --no-self-contained -p:UseAppHost=false --output (Join-Path $package 'server')
+& dotnet publish (Join-Path $repository 'Sources/HomeAssistantX.Mcp/HomeAssistantX.Mcp.csproj') --configuration Release --no-self-contained -p:UseAppHost=false --output (Join-Path $package 'server')
 if ($LASTEXITCODE -ne 0) {
     throw 'HomeAssistantX MCP publish failed.'
 }

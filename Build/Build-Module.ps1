@@ -5,6 +5,8 @@ param(
 
     [bool] $SignModule = $false,
 
+    [switch] $SkipInstall,
+
     [string] $PowerShellGalleryApiKeyPath = 'C:\Support\Important\PowerShellGalleryAPI.txt',
 
     [string] $GitHubApiKeyPath = 'C:\Support\Important\GitHubAPI.txt'
@@ -12,7 +14,9 @@ param(
 
 Import-Module PSPublishModule -MinimumVersion 3.0.55 -Force -ErrorAction Stop
 
-Build-Module -ModuleName 'HomeAssistantX' -RunMode $RunMode {
+$moduleParent = Join-Path $PSScriptRoot '../Module'
+
+Build-Module -ModuleName 'HomeAssistantX' -Path $moduleParent -RunMode $RunMode -SkipInstall:$SkipInstall {
     $manifest = [ordered] @{
         PowerShellVersion    = '5.1'
         CompatiblePSEditions = @('Desktop', 'Core')
@@ -38,7 +42,7 @@ Build-Module -ModuleName 'HomeAssistantX' -RunMode $RunMode {
         ResolveBinaryConflicts                  = $true
         ResolveBinaryConflictsName              = 'HomeAssistantX.PowerShell'
         NETProjectName                          = 'HomeAssistantX.PowerShell'
-        NETProjectPath                          = 'src\HomeAssistantX.PowerShell\HomeAssistantX.PowerShell.csproj'
+        NETProjectPath                          = '..\..\Sources\HomeAssistantX.PowerShell\HomeAssistantX.PowerShell.csproj'
         NETConfiguration                        = 'Release'
         NETFramework                            = 'netstandard2.0', 'net10.0', 'net472'
         NETHandleAssemblyWithSameName           = $true
@@ -91,16 +95,16 @@ Build-Module -ModuleName 'HomeAssistantX' -RunMode $RunMode {
         NETBinaryModuleDocumentation            = $true
         NETDevelopmentBinaries                  = $true
         NETDevelopmentBinariesMode              = 'Auto'
-        NETDevelopmentBinariesPath              = 'src\HomeAssistantX.PowerShell\bin'
+        NETDevelopmentBinariesPath              = '..\..\Sources\HomeAssistantX.PowerShell\bin'
         NETDevelopmentSourceBootstrapperMode    = 'ReplaceSingleFile'
     }
     New-ConfigurationBuild @build
 
-    New-ConfigurationProjectBuild -Name 'HomeAssistantX' -ConfigPath 'Build\project.build.json' -Enabled:$true -BuildBeforeModule -UseAsReleaseVersionSource -ProvideLocalNuGetFeed -PublishNuget
-    New-ConfigurationRelease -StageRoot 'Artefacts\UploadReady' -VersionSource ProjectBuild -PrimaryProject 'HomeAssistantX' -SynchronizeModuleVersion -BuildOrder 'Packages', 'Module' -PublishOrder 'NuGet', 'PowerShellGallery', 'GitHub'
+    New-ConfigurationProjectBuild -Name 'HomeAssistantX' -ConfigPath '..\..\Build\project.build.json' -Enabled:$true -BuildBeforeModule -UseAsReleaseVersionSource -ProvideLocalNuGetFeed -PublishNuget
+    New-ConfigurationRelease -StageRoot '..\..\Artefacts\UploadReady' -VersionSource ProjectBuild -PrimaryProject 'HomeAssistantX' -SynchronizeModuleVersion -BuildOrder 'Packages', 'Module' -PublishOrder 'NuGet', 'PowerShellGallery', 'GitHub'
 
-    New-ConfigurationArtefact -Type Unpacked -Enable -Path 'Artefacts\Unpacked' -ModulesPath 'Modules' -RequiredModulesPath 'Modules' -AddRequiredModules -CopyFilesRelative
-    New-ConfigurationArtefact -Type Packed -Enable -Path 'Artefacts\Packed' -ModulesPath 'Modules' -RequiredModulesPath 'Modules' -AddRequiredModules -ArtefactName 'HomeAssistantX-PowerShellModule.<TagModuleVersionWithPreRelease>.zip' -IncludeTagName
+    New-ConfigurationArtefact -Type Unpacked -Enable -Path '..\..\Artefacts\Unpacked' -ModulesPath 'Modules' -RequiredModulesPath 'Modules' -AddRequiredModules -CopyFilesRelative
+    New-ConfigurationArtefact -Type Packed -Enable -Path '..\..\Artefacts\Packed' -ModulesPath 'Modules' -RequiredModulesPath 'Modules' -AddRequiredModules -ArtefactName 'HomeAssistantX-PowerShellModule.<TagModuleVersionWithPreRelease>.zip' -IncludeTagName
 
     New-ConfigurationPublish -Type PowerShellGallery -FilePath $PowerShellGalleryApiKeyPath -Enabled:$false -UseAsDependencyVersionSource
     New-ConfigurationPublish -Type GitHub -FilePath $GitHubApiKeyPath -UserName 'EvotecIT' -RepositoryName 'HomeAssistantX' -Enabled:$false -GenerateReleaseNotes
