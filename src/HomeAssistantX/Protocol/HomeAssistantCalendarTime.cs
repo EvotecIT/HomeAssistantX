@@ -1,6 +1,6 @@
 using HomeAssistantX.Exceptions;
 using NodaTime;
-using TimeZoneConverter;
+using NodaTime.TimeZones;
 
 namespace HomeAssistantX.Protocol;
 
@@ -13,6 +13,10 @@ internal enum HomeAssistantCalendarPeriod
 
 internal static class HomeAssistantCalendarTime
 {
+    private static readonly IReadOnlyDictionary<string, string> IanaTimeZoneIds =
+        TzdbDateTimeZoneSource.Default.CanonicalIdMap.ToDictionary(
+            entry => entry.Key, entry => entry.Value, StringComparer.OrdinalIgnoreCase);
+
     internal static HomeAssistantCalendarZone RequireTimeZone(
         string? timeZoneId,
         string purpose,
@@ -24,17 +28,40 @@ internal static class HomeAssistantCalendarTime
         if (timeZoneId!.Length > 255)
             throw new HomeAssistantProtocolException($"Home Assistant provided an unsupported time zone for {purpose}.");
 
+        var zone = FindTimeZone(timeZoneId);
+        cancellationToken.ThrowIfCancellationRequested();
+        return zone
+            ?? throw new HomeAssistantProtocolException($"Home Assistant provided an unsupported time zone for {purpose}.");
+    }
+
+    private static HomeAssistantCalendarZone? FindTimeZone(string timeZoneId)
+    {
+        if (IanaTimeZoneIds.TryGetValue(timeZoneId, out var ianaId))
+        {
+            return new HomeAssistantCalendarZone(DateTimeZoneProviders.Tzdb[ianaId]);
+        }
+
         try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var timeZone = TZConvert.GetTimeZoneInfo(timeZoneId);
-            var ianaZone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(timeZoneId);
-            cancellationToken.ThrowIfCancellationRequested();
-            return new HomeAssistantCalendarZone(timeZone, ianaZone);
+            return new HomeAssistantCalendarZone(TimeZoneInfo.FindSystemTimeZoneById(timeZoneId));
         }
-        catch (Exception exception) when (exception is TimeZoneNotFoundException or InvalidTimeZoneException)
+        catch (TimeZoneNotFoundException)
         {
-            throw new HomeAssistantProtocolException($"Home Assistant provided an unsupported time zone for {purpose}.");
+            var systemZone = TimeZoneInfo.GetSystemTimeZones().FirstOrDefault(
+                zone => string.Equals(zone.Id, timeZoneId, StringComparison.OrdinalIgnoreCase));
+            if (systemZone is not null)
+            {
+                return new HomeAssistantCalendarZone(systemZone);
+            }
+
+            // Older hosts may only resolve their native time-zone identifiers.
+            var mappedId = TzdbDateTimeZoneSource.Default.WindowsToTzdbIds.FirstOrDefault(
+                entry => string.Equals(entry.Key, timeZoneId, StringComparison.OrdinalIgnoreCase)).Value;
+            return mappedId is null ? null : new HomeAssistantCalendarZone(DateTimeZoneProviders.Tzdb[mappedId]);
+        }
+        catch (InvalidTimeZoneException)
+        {
+            return null;
         }
     }
 
@@ -71,19 +98,20 @@ internal static class HomeAssistantCalendarTime
             return homeTimeZone.IanaZone.AtLeniently(local).ToDateTimeOffset();
         }
 
+        var systemZone = homeTimeZone.SystemZone!;
         TimeSpan offset;
-        if (homeTimeZone.SystemZone.IsInvalidTime(localBoundary))
+        if (systemZone.IsInvalidTime(localBoundary))
         {
             // Home Assistant uses Python zoneinfo fold=0 semantics. For a local time in a
             // forward gap, that means the offset immediately before the transition and
             // therefore normalizes the requested midnight to the first valid local time.
-            offset = homeTimeZone.SystemZone.GetUtcOffset(localBoundary.AddTicks(-1));
+            offset = systemZone.GetUtcOffset(localBoundary.AddTicks(-1));
         }
         else
         {
-            offset = homeTimeZone.SystemZone.IsAmbiguousTime(localBoundary)
-                ? homeTimeZone.SystemZone.GetAmbiguousTimeOffsets(localBoundary).Max()
-                : homeTimeZone.SystemZone.GetUtcOffset(localBoundary);
+            offset = systemZone.IsAmbiguousTime(localBoundary)
+                ? systemZone.GetAmbiguousTimeOffsets(localBoundary).Max()
+                : systemZone.GetUtcOffset(localBoundary);
         }
         return new DateTimeOffset(localBoundary, offset);
     }
@@ -115,19 +143,17 @@ internal static class HomeAssistantCalendarTime
     {
         if (homeTimeZone.IanaZone is not null)
             return Instant.FromDateTimeOffset(value).InZone(homeTimeZone.IanaZone).LocalDateTime.ToDateTimeUnspecified();
-        return TimeZoneInfo.ConvertTime(value, homeTimeZone.SystemZone).DateTime;
+        return TimeZoneInfo.ConvertTime(value, homeTimeZone.SystemZone!).DateTime;
     }
 }
 
 internal sealed class HomeAssistantCalendarZone
 {
-    internal HomeAssistantCalendarZone(TimeZoneInfo systemZone, DateTimeZone? ianaZone)
-    {
-        SystemZone = systemZone;
-        IanaZone = ianaZone;
-    }
+    internal HomeAssistantCalendarZone(DateTimeZone ianaZone) => IanaZone = ianaZone;
 
-    internal TimeZoneInfo SystemZone { get; }
+    internal HomeAssistantCalendarZone(TimeZoneInfo systemZone) => SystemZone = systemZone;
+
+    internal TimeZoneInfo? SystemZone { get; }
 
     internal DateTimeZone? IanaZone { get; }
 }

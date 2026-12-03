@@ -24,7 +24,7 @@
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <PackageReference Include="System.Net.Http" Version="4.3.4" />
+    <Reference Include="System.Net.Http" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net472' Or '$(TargetFramework)' == 'netstandard2.0'">
@@ -34,8 +34,7 @@
 
   <ItemGroup>
     <PackageReference Include="NodaTime" Version="3.3.3" />
-    <PackageReference Include="TimeZoneConverter" Version="7.2.0" />
-    <None Include="..\README.md" Pack="true" PackagePath="README.md" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="README.md" />
     <InternalsVisibleTo Include="HomeAssistantX.Tests" />
     <InternalsVisibleTo Include="HomeAssistantX.Mcp" />
     <InternalsVisibleTo Include="HomeAssistantX.PowerShell" />

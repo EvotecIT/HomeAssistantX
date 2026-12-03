@@ -1950,15 +1950,17 @@ public sealed class EnergyRecorderWeatherContractTests
             new HomeAssistantStatisticsQuery(queryStart, HomeAssistantStatisticPeriod.Day, "sensor.energy")));
     }
 
-    [Fact]
-    public async Task RecorderMonthlyStatisticsResolveTheBucketOffsetAtTheBoundary()
+    [Theory]
+    [InlineData("America/New_York")]
+    [InlineData("Eastern Standard Time")]
+    public async Task RecorderMonthlyStatisticsResolveTheBucketOffsetAtTheBoundary(string timeZone)
     {
         var queryStart = new DateTimeOffset(2026, 11, 15, 12, 0, 0, TimeSpan.FromHours(-5));
         var rowStart = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.FromHours(-4));
         var rowEnd = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.FromHours(-5));
         using var server = new TestHomeAssistantServer
         {
-            ConfigurationResponseJson = "{\"time_zone\":\"America/New_York\",\"components\":[]}",
+            ConfigurationResponseJson = "{\"time_zone\":\"" + timeZone + "\",\"components\":[]}",
             RecorderStatisticsResponseJson = "{\"sensor.energy\":[{\"start\":"
                 + rowStart.ToUnixTimeMilliseconds() + ",\"end\":"
                 + rowEnd.ToUnixTimeMilliseconds() + "}]}"

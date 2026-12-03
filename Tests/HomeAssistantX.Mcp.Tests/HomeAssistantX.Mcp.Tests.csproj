@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\HomeAssistantX.Mcp\HomeAssistantX.Mcp.csproj" />
+    <ProjectReference Include="..\..\src\HomeAssistantX.Mcp\HomeAssistantX.Mcp.csproj" />
   </ItemGroup>
 
   <ItemGroup>

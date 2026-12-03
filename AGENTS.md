@@ -5,19 +5,19 @@ WebSocket, with a PowerShell module and an MCP server (`homeassistantx-mcp`).
 
 ## Layout
 
-- `HomeAssistantX/`: the library. `Rest/`, `WebSockets/`, `Protocol/`,
+- `src/HomeAssistantX/`: the library. `Rest/`, `WebSockets/`, `Protocol/`,
   `Authentication/` and `Subscriptions/` for transport; `Inventory/`,
   `Controls/`, `Services/` and one folder per Home Assistant area (`Energy/`,
   `Recorder/`, `Media/`, `Supervisor/` and so on).
-- `HomeAssistantX.PowerShell/`: binary cmdlets (`Cmdlets/`) on the shared
+- `src/HomeAssistantX.PowerShell/`: binary cmdlets (`Cmdlets/`) on the shared
   `AsyncPSCmdlet` base. `HomeAssistantX.psd1`, `HomeAssistantX.psm1`, `Lib/`,
   `en-US/` and `Docs/` at the root are the module.
-- `HomeAssistantX.Mcp/`: MCP server packaged as a .NET tool.
-- `HomeAssistantX.Tests/`: xUnit contract tests against loopback peers in
-  `Infrastructure/`. `HomeAssistantX.Mcp.Tests/`: MCP transport and tool tests.
-- `HomeAssistantX.TestServer/`: cross-process fake Home Assistant used by tests.
-- `HomeAssistantX.LiveTests/`: read-only tests against a real instance.
-- `HomeAssistantX.Examples/`: sample console app.
+- `src/HomeAssistantX.Mcp/`: MCP server packaged as a .NET tool.
+- `Tests/HomeAssistantX.Tests/`: xUnit contract tests against loopback peers in
+  `Infrastructure/`. `Tests/HomeAssistantX.Mcp.Tests/`: MCP transport and tool tests.
+- `Tests/HomeAssistantX.TestServer/`: cross-process fake Home Assistant used by tests.
+- `Tests/HomeAssistantX.LiveTests/`: read-only tests against a real instance.
+- `Examples/HomeAssistantX.Examples/`: sample console app.
 - `Tests/PowerShell/Test-Module.ps1` and `Tests/Packages/Test-PackageConsumers.ps1`:
   module and packed-package checks.
 - `Docs/`: generated cmdlet docs plus hand-written `MCP.md`, `POWERSHELL.md`,
@@ -27,12 +27,12 @@ WebSocket, with a PowerShell module and an MCP server (`homeassistantx-mcp`).
 
 ```powershell
 dotnet build HomeAssistantX.slnx -c Release
-dotnet test HomeAssistantX.Tests/HomeAssistantX.Tests.csproj -c Release -f net10.0
-dotnet test HomeAssistantX.Tests/HomeAssistantX.Tests.csproj -c Release -f net472
-dotnet test HomeAssistantX.Mcp.Tests/HomeAssistantX.Mcp.Tests.csproj -c Release
-./Tests/PowerShell/Test-Module.ps1 -AssemblyPath ./HomeAssistantX.PowerShell/bin/Release/net10.0/HomeAssistantX.PowerShell.dll
+dotnet test Tests/HomeAssistantX.Tests/HomeAssistantX.Tests.csproj -c Release -f net10.0
+dotnet test Tests/HomeAssistantX.Tests/HomeAssistantX.Tests.csproj -c Release -f net472
+dotnet test Tests/HomeAssistantX.Mcp.Tests/HomeAssistantX.Mcp.Tests.csproj -c Release
+./Tests/PowerShell/Test-Module.ps1 -AssemblyPath ./src/HomeAssistantX.PowerShell/bin/Release/net10.0/HomeAssistantX.PowerShell.dll
 ./Tests/PowerShell/Test-Module.ps1 -ModuleManifest ./HomeAssistantX.psd1
-dotnet pack HomeAssistantX/HomeAssistantX.csproj -c Release -o artifacts/packages
+dotnet pack src/HomeAssistantX/HomeAssistantX.csproj -c Release -o artifacts/packages
 ./Tests/Packages/Test-PackageConsumers.ps1 -PackagePath <path to HomeAssistantX.*.nupkg>
 ./Build/Build-Module.ps1                       # PowerShell module, docs and help
 ./Build/Build-Project.ps1                      # NuGet packages (Build/project.build.json)
@@ -53,7 +53,7 @@ dotnet pack HomeAssistantX/HomeAssistantX.csproj -c Release -o artifacts/package
   `Lib/Core/en-US/HomeAssistantX.PowerShell.dll-Help.xml`, `HomeAssistantX.psm1`
   and the manifest come from `./Build/Build-Module.ps1` and the cmdlet XML docs.
   Edit the cmdlet source, then rebuild. Never edit them by hand.
-- `HomeAssistantX.Tests/Contracts/HomeAssistantX.PublicApi.txt` is the reviewed
+- `Tests/HomeAssistantX.Tests/Contracts/HomeAssistantX.PublicApi.txt` is the reviewed
   public API baseline. After an intended API change, run the `net10.0`
   `PublicApiCompatibilityTests` with `HOMEASSISTANTX_UPDATE_API_BASELINE=1` and
   review the diff.

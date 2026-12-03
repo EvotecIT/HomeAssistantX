@@ -22,7 +22,7 @@ raw access for custom integrations.
 
 ## 🛠️ Project Information
 
-[![CI](https://github.com/EvotecIT/HomeAssistantX/actions/workflows/ci.yml/badge.svg)](https://github.com/EvotecIT/HomeAssistantX/actions/workflows/ci.yml)
+[![CI](https://github.com/EvotecIT/src/HomeAssistantX/actions/workflows/ci.yml/badge.svg)](https://github.com/EvotecIT/src/HomeAssistantX/actions/workflows/ci.yml)
 [![Top language](https://img.shields.io/github/languages/top/EvotecIT/HomeAssistantX.svg)](https://github.com/EvotecIT/HomeAssistantX)
 [![License](https://img.shields.io/github/license/EvotecIT/HomeAssistantX.svg)](LICENSE)
 
@@ -609,10 +609,10 @@ See [Docs/SUPPORT.md](Docs/SUPPORT.md) for precise coverage and
 ```powershell
 dotnet restore HomeAssistantX.slnx
 dotnet build HomeAssistantX.slnx --configuration Release --no-restore
-dotnet test HomeAssistantX.Tests/HomeAssistantX.Tests.csproj --configuration Release --no-build
-dotnet pack HomeAssistantX/HomeAssistantX.csproj --configuration Release --no-build
+dotnet test Tests/HomeAssistantX.Tests/HomeAssistantX.Tests.csproj --configuration Release --no-build
+dotnet pack src/HomeAssistantX/HomeAssistantX.csproj --configuration Release --no-build
 ./Tests/PowerShell/Test-Module.ps1 `
-    -AssemblyPath ./HomeAssistantX.PowerShell/bin/Release/net10.0/HomeAssistantX.PowerShell.dll
+    -AssemblyPath ./src/HomeAssistantX.PowerShell/bin/Release/net10.0/HomeAssistantX.PowerShell.dll
 ```
 
 The contract suite uses a real loopback HTTP/WebSocket peer and runs on .NET
@@ -627,10 +627,10 @@ update flag, and then verify both runtime surfaces:
 ```powershell
 dotnet build HomeAssistantX.slnx --configuration Release
 $env:HOMEASSISTANTX_UPDATE_API_BASELINE = '1'
-dotnet test HomeAssistantX.Tests/HomeAssistantX.Tests.csproj --configuration Release --framework net10.0 --no-build --filter 'FullyQualifiedName~PublicApiCompatibilityTests'
+dotnet test Tests/HomeAssistantX.Tests/HomeAssistantX.Tests.csproj --configuration Release --framework net10.0 --no-build --filter 'FullyQualifiedName~PublicApiCompatibilityTests'
 Remove-Item Env:HOMEASSISTANTX_UPDATE_API_BASELINE
-dotnet test HomeAssistantX.Tests/HomeAssistantX.Tests.csproj --configuration Release --framework net10.0 --no-build
-dotnet test HomeAssistantX.Tests/HomeAssistantX.Tests.csproj --configuration Release --framework net472 --no-build
+dotnet test Tests/HomeAssistantX.Tests/HomeAssistantX.Tests.csproj --configuration Release --framework net10.0 --no-build
+dotnet test Tests/HomeAssistantX.Tests/HomeAssistantX.Tests.csproj --configuration Release --framework net472 --no-build
 ```
 
 Do not set the update flag on a multi-target `dotnet test`; the net472 lane
@@ -645,8 +645,8 @@ read the actual installation without calling actions or changing the home.
 - [PowerShell design guide](Docs/POWERSHELL.md)
 - [Home Assistant support matrix](Docs/SUPPORT.md)
 - [Roadmap](Docs/ROADMAP.md)
-- [Runnable .NET example](HomeAssistantX.Examples/Program.cs)
-- [Issues](https://github.com/EvotecIT/HomeAssistantX/issues)
+- [Runnable .NET example](Examples/HomeAssistantX.Examples/Program.cs)
+- [Issues](https://github.com/EvotecIT/src/HomeAssistantX/issues)
 
 ## 📄 License
 

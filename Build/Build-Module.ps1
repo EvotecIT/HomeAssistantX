@@ -38,7 +38,7 @@ Build-Module -ModuleName 'HomeAssistantX' -RunMode $RunMode {
         ResolveBinaryConflicts                  = $true
         ResolveBinaryConflictsName              = 'HomeAssistantX.PowerShell'
         NETProjectName                          = 'HomeAssistantX.PowerShell'
-        NETProjectPath                          = 'HomeAssistantX.PowerShell\HomeAssistantX.PowerShell.csproj'
+        NETProjectPath                          = 'src\HomeAssistantX.PowerShell\HomeAssistantX.PowerShell.csproj'
         NETConfiguration                        = 'Release'
         NETFramework                            = 'netstandard2.0', 'net10.0', 'net472'
         NETHandleAssemblyWithSameName           = $true
@@ -91,7 +91,7 @@ Build-Module -ModuleName 'HomeAssistantX' -RunMode $RunMode {
         NETBinaryModuleDocumentation            = $true
         NETDevelopmentBinaries                  = $true
         NETDevelopmentBinariesMode              = 'Auto'
-        NETDevelopmentBinariesPath              = 'HomeAssistantX.PowerShell\bin'
+        NETDevelopmentBinariesPath              = 'src\HomeAssistantX.PowerShell\bin'
         NETDevelopmentSourceBootstrapperMode    = 'ReplaceSingleFile'
     }
     New-ConfigurationBuild @build
