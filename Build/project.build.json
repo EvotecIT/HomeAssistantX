@@ -23,6 +23,7 @@
   "CreateReleaseZip": true,
   "CertificateStore": "CurrentUser",
   "TimeStampServer": "http://timestamp.digicert.com",
+  "PublishApiKeyEnvName": "NUGET_API_KEY",
   "PublishSource": "https://api.nuget.org/v3/index.json",
   "SkipDuplicate": true,
   "PublishFailFast": true,
