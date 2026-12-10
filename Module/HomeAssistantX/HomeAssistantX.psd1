@@ -8,7 +8,7 @@
     Description          = 'Task-oriented PowerShell access to Home Assistant Core and Supervisor through HomeAssistantX.'
     FunctionsToExport    = @()
     GUID                 = '9c949e39-7bcb-41a2-ab01-ca4e6fe1dc27'
-    ModuleVersion        = '0.1.2'
+    ModuleVersion        = '0.1.3'
     PowerShellVersion    = '5.1'
     PrivateData          = @{
         PSData = @{
