@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using HomeAssistantX.Authentication;
 using HomeAssistantX.Configuration;
 using HomeAssistantX.Diagnostics;
@@ -165,7 +166,28 @@ public sealed partial class HomeAssistantRestClient : IDisposable
             method,
             pathOrAbsoluteUri,
             body,
-            HomeAssistantJson.RawSerializerOptions,
+            HomeAssistantJson.GetTypeInfo<T>(HomeAssistantJson.RawSerializerOptions),
+            validateHomeAssistantResponse: false,
+            requestTimeout: null,
+            cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
+    /// Sends an authenticated request and reads the response with caller-supplied metadata. Use this for your own
+    /// response types in Native AOT and trimmed applications.
+    /// </summary>
+    public Task<T> SendAsync<T>(
+        HttpMethod method,
+        string pathOrAbsoluteUri,
+        object? body,
+        JsonTypeInfo<T> responseTypeInfo,
+        CancellationToken cancellationToken = default)
+    {
+        return SendTypedAsync(
+            method,
+            pathOrAbsoluteUri,
+            body,
+            responseTypeInfo ?? throw new ArgumentNullException(nameof(responseTypeInfo)),
             validateHomeAssistantResponse: false,
             requestTimeout: null,
             cancellationToken: cancellationToken);
@@ -181,7 +203,7 @@ public sealed partial class HomeAssistantRestClient : IDisposable
             method,
             pathOrAbsoluteUri,
             body,
-            HomeAssistantJson.SerializerOptions,
+            responseTypeInfo: null,
             validateHomeAssistantResponse: true,
             requestTimeout: null,
             cancellationToken: cancellationToken);
@@ -198,7 +220,7 @@ public sealed partial class HomeAssistantRestClient : IDisposable
             method,
             pathOrAbsoluteUri,
             body,
-            HomeAssistantJson.SerializerOptions,
+            responseTypeInfo: null,
             validateHomeAssistantResponse: true,
             requestTimeout,
             cancellationToken);
@@ -218,7 +240,7 @@ public sealed partial class HomeAssistantRestClient : IDisposable
         HttpMethod method,
         string pathOrAbsoluteUri,
         object? body,
-        JsonSerializerOptions serializerOptions,
+        JsonTypeInfo<T>? responseTypeInfo,
         bool validateHomeAssistantResponse,
         TimeSpan? requestTimeout,
         CancellationToken cancellationToken)
@@ -237,17 +259,17 @@ public sealed partial class HomeAssistantRestClient : IDisposable
                     operationToken).ConfigureAwait(false);
                 operationToken.ThrowIfCancellationRequested();
                 using var stream = new MemoryStream(bytes, writable: false);
-                var effectiveSerializerOptions = validateHomeAssistantResponse
-                    ? HomeAssistantJson.CreateCancellationAwareResponseOptions(operationToken)
-                    : serializerOptions;
+                var effectiveTypeInfo = responseTypeInfo
+                    ?? HomeAssistantJson.GetTypeInfo<T>(
+                        HomeAssistantJson.CreateCancellationAwareResponseOptions(operationToken));
                 T? value;
                 using (HomeAssistantAttributeDictionaryConverter.UseCancellationToken(operationToken))
                 using (HomeAssistantAttributeDictionaryConverter.UseTolerantStateAttributes(
                            _options.TreatMalformedStateAttributesAsEmpty))
                 {
-                    value = await JsonSerializer.DeserializeAsync<T>(
+                    value = await JsonSerializer.DeserializeAsync(
                         stream,
-                        effectiveSerializerOptions,
+                        effectiveTypeInfo,
                         operationToken).ConfigureAwait(false);
                 }
                 operationToken.ThrowIfCancellationRequested();

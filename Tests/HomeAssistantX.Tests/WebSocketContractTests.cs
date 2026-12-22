@@ -584,6 +584,40 @@ public sealed class WebSocketContractTests
     }
 
     [Fact]
+    public async Task ConcurrentCommandsSendIncreasingIdentifiersWhenPayloadPreparationOverlaps()
+    {
+        using var server = new TestHomeAssistantServer();
+        using var client = TestClientFactory.Create(server);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var resumePayload = new ManualResetEventSlim();
+        var payloadStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var payload = new PausedPayload(() =>
+        {
+            payloadStarted.SetResult(true);
+            resumePayload.Wait(timeout.Token);
+        });
+
+        await client.WebSocket.ConnectAsync(timeout.Token);
+        var delayed = Task.Run(() => client.WebSocket.RequestAsync("test/fast", payload, timeout.Token));
+        try
+        {
+            await payloadStarted.Task.WaitAsync(timeout.Token);
+            await client.WebSocket.PingAsync(timeout.Token);
+        }
+        finally
+        {
+            resumePayload.Set();
+        }
+
+        var result = await delayed;
+        Assert.Equal("fast", result.GetProperty("value").GetString());
+        using var ping = JsonDocument.Parse(Assert.IsType<string>(server.GetLastWebSocketCommand("ping")));
+        using var later = JsonDocument.Parse(Assert.IsType<string>(server.GetLastWebSocketCommand("test/fast")));
+        Assert.True(ping.RootElement.GetProperty("id").GetInt32() < later.RootElement.GetProperty("id").GetInt32(),
+            "Home Assistant requires command identifiers to increase in wire order.");
+    }
+
+    [Fact]
     public async Task MultiplexesConcurrentCommandsByIdentifierRatherThanArrivalOrder()
     {
         using var server = new TestHomeAssistantServer();
@@ -1155,6 +1189,16 @@ public sealed class WebSocketContractTests
         var winner = await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(3)));
         Assert.Same(task, winner);
         await task;
+    }
+
+    private sealed class PausedPayload(Action beforeEnumeration) :
+        Dictionary<string, object?>, IReadOnlyDictionary<string, object?>
+    {
+        IEnumerator<KeyValuePair<string, object?>> IEnumerable<KeyValuePair<string, object?>>.GetEnumerator()
+        {
+            beforeEnumeration();
+            return GetEnumerator();
+        }
     }
 
     private sealed class NonRecoveringTokenProvider : IHomeAssistantAccessTokenProvider, IHomeAssistantAccessTokenRecovery

@@ -136,7 +136,9 @@ public sealed class HomeAssistantOAuthClient : IDisposable
             }
 
             var bytes = await ReadBoundedAsync(response.Content, cancellationToken).ConfigureAwait(false);
-            var tokens = JsonSerializer.Deserialize<HomeAssistantOAuthTokens>(bytes, HomeAssistantJson.SerializerOptions)
+            var tokens = JsonSerializer.Deserialize(
+                    bytes,
+                    HomeAssistantJson.GetTypeInfo<HomeAssistantOAuthTokens>(HomeAssistantJson.SerializerOptions))
                 ?? throw new HomeAssistantProtocolException("Home Assistant returned an empty OAuth token response.");
             if (string.IsNullOrWhiteSpace(tokens.AccessToken) || tokens.ExpiresInSeconds <= 0)
             {

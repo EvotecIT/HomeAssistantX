@@ -577,9 +577,10 @@ public sealed class HomeAssistantStateClient : IDisposable
 
     private static bool StatesEquivalent(HomeAssistantState left, HomeAssistantState right)
     {
+        var attributes = HomeAssistantJson.GetTypeInfo<Dictionary<string, JsonElement>>(HomeAssistantJson.SerializerOptions);
         return string.Equals(left.State, right.State, StringComparison.Ordinal)
-            && JsonSerializer.Serialize(left.Attributes, HomeAssistantJson.SerializerOptions)
-                == JsonSerializer.Serialize(right.Attributes, HomeAssistantJson.SerializerOptions);
+            && JsonSerializer.Serialize(left.Attributes, attributes)
+                == JsonSerializer.Serialize(right.Attributes, attributes);
     }
 
     private void ThrowIfDisposed()

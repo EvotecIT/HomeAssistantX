@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace HomeAssistantX.Models;
 
@@ -48,13 +49,32 @@ public sealed class HomeAssistantState
         }
     }
 
+    /// <summary>
+    /// Reads an attribute as <typeparamref name="T"/>. Common value types and built-in models work everywhere; for
+    /// your own types in Native AOT and trimmed applications, use the overload that takes a <see cref="JsonTypeInfo{T}"/>.
+    /// </summary>
+    /// <exception cref="NotSupportedException">
+    /// Reflection-based serialization is disabled and no metadata is available for <typeparamref name="T"/>.
+    /// </exception>
     public bool TryGetAttribute<T>(string name, out T? value)
+        => TryGetAttribute(
+            name,
+            Protocol.HomeAssistantJson.GetTypeInfo<T>(Protocol.HomeAssistantJson.RawSerializerOptions),
+            out value);
+
+    /// <summary>Reads an attribute with caller-supplied metadata.</summary>
+    public bool TryGetAttribute<T>(string name, JsonTypeInfo<T> typeInfo, out T? value)
     {
+        if (typeInfo is null)
+        {
+            throw new ArgumentNullException(nameof(typeInfo));
+        }
+
         if (HomeAssistantAttributeReader.TryGetValue(Attributes, name, out var raw))
         {
             try
             {
-                value = raw.Deserialize<T>(Protocol.HomeAssistantJson.RawSerializerOptions);
+                value = raw.Deserialize(typeInfo);
                 return true;
             }
             catch (JsonException)

@@ -5,6 +5,7 @@
     <Project Path="Sources/HomeAssistantX.PowerShell/HomeAssistantX.PowerShell.csproj" />
   </Folder>
   <Folder Name="/Tests/">
+    <Project Path="Tests/HomeAssistantX.AotSmoke/HomeAssistantX.AotSmoke.csproj" />
     <Project Path="Tests/HomeAssistantX.LiveTests/HomeAssistantX.LiveTests.csproj" />
     <Project Path="Tests/HomeAssistantX.Mcp.Tests/HomeAssistantX.Mcp.Tests.csproj" />
     <Project Path="Tests/HomeAssistantX.TestServer/HomeAssistantX.TestServer.csproj" />

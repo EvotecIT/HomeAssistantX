@@ -237,7 +237,9 @@ internal sealed class HomeAssistantCalendarEventJsonConverter : JsonConverter<Ho
             return null;
         }
 
-        return JsonSerializer.Deserialize<HomeAssistantCalendarBoundary>(ref reader, options);
+        return JsonSerializer.Deserialize(
+            ref reader,
+            HomeAssistantJson.GetTypeInfo<HomeAssistantCalendarBoundary>(options));
     }
 
     public override void Write(Utf8JsonWriter writer, HomeAssistantCalendarEvent value, JsonSerializerOptions options)
@@ -247,12 +249,18 @@ internal sealed class HomeAssistantCalendarEventJsonConverter : JsonConverter<Ho
         if (value.Start is not null)
         {
             writer.WritePropertyName("start");
-            JsonSerializer.Serialize(writer, value.Start, options);
+            JsonSerializer.Serialize(
+                writer,
+                value.Start,
+                HomeAssistantJson.GetTypeInfo<HomeAssistantCalendarBoundary>(options));
         }
         if (value.End is not null)
         {
             writer.WritePropertyName("end");
-            JsonSerializer.Serialize(writer, value.End, options);
+            JsonSerializer.Serialize(
+                writer,
+                value.End,
+                HomeAssistantJson.GetTypeInfo<HomeAssistantCalendarBoundary>(options));
         }
         WriteOptionalString(writer, "description", value.Description);
         WriteOptionalString(writer, "location", value.Location);
@@ -324,12 +332,12 @@ internal static class HomeAssistantCancellationJsonValueReader
         cancellationToken.ThrowIfCancellationRequested();
         if (!cancellationToken.CanBeCanceled || payload.Length <= CopyChunkLength)
         {
-            var value = JsonSerializer.Deserialize<string>(payload)!;
+            var value = JsonSerializer.Deserialize(payload, HomeAssistantDefaultJsonContext.Default.String)!;
             cancellationToken.ThrowIfCancellationRequested();
             return value;
         }
 
-        var parseTask = Task.Run(() => JsonSerializer.Deserialize<string>(payload)!);
+        var parseTask = Task.Run(() => JsonSerializer.Deserialize(payload, HomeAssistantDefaultJsonContext.Default.String)!);
         var canceled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = cancellationToken.Register(() => canceled.TrySetResult(true));
         var completed = Task.WhenAny(parseTask, canceled.Task).GetAwaiter().GetResult();

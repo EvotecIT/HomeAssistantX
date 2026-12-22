@@ -26,6 +26,9 @@ jobs:
         run: dotnet test Tests/HomeAssistantX.Mcp.Tests/HomeAssistantX.Mcp.Tests.csproj --configuration Release --no-build --framework net10.0
       - name: Test .NET Framework contracts
         run: dotnet test Tests/HomeAssistantX.Tests/HomeAssistantX.Tests.csproj --configuration Release --no-build --framework net472
+      - name: Test Native AOT
+        shell: pwsh
+        run: ./Tests/NativeAot/Test-NativeAot.ps1
       - name: Test PowerShell 7 module contracts
         shell: pwsh
         run: ./Tests/PowerShell/Test-Module.ps1 -AssemblyPath ./Sources/HomeAssistantX.PowerShell/bin/Release/net10.0/HomeAssistantX.PowerShell.dll

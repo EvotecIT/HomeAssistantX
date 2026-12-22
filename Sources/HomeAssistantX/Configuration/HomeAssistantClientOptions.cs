@@ -1,4 +1,5 @@
-﻿using HomeAssistantX.Authentication;
+﻿using System.Net.WebSockets;
+using HomeAssistantX.Authentication;
 using HomeAssistantX.Diagnostics;
 using HomeAssistantX.Services;
 
@@ -22,6 +23,14 @@ public sealed class HomeAssistantClientOptions
     public TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(15);
 
     public TimeSpan KeepAliveInterval { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Gets or sets a function that opens the WebSocket connection, for example to apply a proxy, client certificate,
+    /// custom certificate validation or a shared HTTP handler. It receives the Home Assistant WebSocket address and
+    /// must return an open connection. It is called again for every reconnect, and the client disposes what it returns.
+    /// The token is canceled at <see cref="ConnectTimeout"/>; <see cref="KeepAliveInterval"/> is left to the function.
+    /// </summary>
+    public Func<Uri, CancellationToken, Task<WebSocket>>? WebSocketFactory { get; set; }
 
     public TimeSpan ReconnectMinimumDelay { get; set; } = TimeSpan.FromSeconds(1);
 

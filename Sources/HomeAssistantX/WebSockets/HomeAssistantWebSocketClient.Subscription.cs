@@ -58,7 +58,7 @@ public sealed partial class HomeAssistantWebSocketClient
 
         public int? ServerId { get; private set; }
 
-        public ClientWebSocket? ServerSocket { get; private set; }
+        public WebSocket? ServerSocket { get; private set; }
 
         public SemaphoreSlim LifecycleGate => _lifecycleGate;
 
@@ -66,7 +66,7 @@ public sealed partial class HomeAssistantWebSocketClient
 
         public Task Completion => _pump;
 
-        public void SetServerSubscription(int serverId, ClientWebSocket socket)
+        public void SetServerSubscription(int serverId, WebSocket socket)
         {
             ServerId = serverId;
             ServerSocket = socket;

@@ -24,7 +24,7 @@ public sealed partial class HomeAssistantWebSocketClient : IDisposable
     private readonly ConcurrentDictionary<Guid, SubscriptionRegistration> _subscriptions = new();
     private readonly ConcurrentDictionary<int, SubscriptionRegistration> _serverSubscriptions = new();
     private readonly CancellationTokenSource _disposeSource = new();
-    private ClientWebSocket? _socket;
+    private WebSocket? _socket;
     private CancellationTokenSource? _connectionSource;
     private Task? _receiveTask;
     private Task? _reconnectTask;
@@ -67,15 +67,12 @@ public sealed partial class HomeAssistantWebSocketClient : IDisposable
             var coalescingEnabled = false;
             using var connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _disposeSource.Token);
             connectTimeout.CancelAfter(_options.ConnectTimeout);
-            ClientWebSocket? socket = null;
+            WebSocket? socket = null;
             try
             {
                 for (var attempt = 0; attempt < 2; attempt++)
                 {
-                    socket = new ClientWebSocket();
-                    socket.Options.KeepAliveInterval = _options.KeepAliveInterval;
-                    await socket.ConnectAsync(HomeAssistantUri.BuildWebSocketUri(_options.BaseUri), connectTimeout.Token)
-                        .ConfigureAwait(false);
+                    socket = await OpenSocketAsync(connectTimeout.Token).ConfigureAwait(false);
                     var authenticated = await AuthenticateAsync(
                         socket,
                         allowRecovery: attempt == 0,
@@ -182,6 +179,36 @@ public sealed partial class HomeAssistantWebSocketClient : IDisposable
         }
     }
 
+    private async Task<WebSocket> OpenSocketAsync(CancellationToken cancellationToken)
+    {
+        var uri = HomeAssistantUri.BuildWebSocketUri(_options.BaseUri);
+        if (_options.WebSocketFactory is { } factory)
+        {
+            var supplied = await factory(uri, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("The WebSocket factory returned no connection.");
+            if (supplied.State != WebSocketState.Open)
+            {
+                supplied.Dispose();
+                throw new InvalidOperationException("The WebSocket factory must return an open connection.");
+            }
+
+            return supplied;
+        }
+
+        var socket = new ClientWebSocket();
+        try
+        {
+            socket.Options.KeepAliveInterval = _options.KeepAliveInterval;
+            await socket.ConnectAsync(uri, cancellationToken).ConfigureAwait(false);
+            return socket;
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
+
     public async Task DisconnectAsync(CancellationToken cancellationToken = default)
     {
         _manualDisconnect = true;
@@ -259,18 +286,14 @@ public sealed partial class HomeAssistantWebSocketClient : IDisposable
     }
 
     private async Task<JsonElement> RequestOnSocketAsync(
-        ClientWebSocket socket,
+        WebSocket socket,
         string commandType,
         IReadOnlyDictionary<string, object?>? payload,
         TimeSpan requestTimeout,
         CancellationToken cancellationToken)
     {
-        var commandId = NextCommandId();
+        int? commandId = null;
         var completion = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (!_pendingRequests.TryAdd(commandId, completion))
-        {
-            throw new HomeAssistantProtocolException("A duplicate WebSocket command identifier was generated.");
-        }
 
         try
         {
@@ -278,7 +301,8 @@ public sealed partial class HomeAssistantWebSocketClient : IDisposable
             deadline.CancelAfter(requestTimeout);
             try
             {
-                await SendCommandAsync(socket, commandId, commandType, payload, deadline.Token).ConfigureAwait(false);
+                await SendCommandAsync(socket, commandType, payload, completion, id => commandId = id, deadline.Token)
+                    .ConfigureAwait(false);
                 return await AwaitWithDeadlineAsync(completion.Task, deadline.Token, cancellationToken).ConfigureAwait(false);
             }
             catch (ObjectDisposedException ex) when (cancellationToken.IsCancellationRequested)
@@ -296,7 +320,10 @@ public sealed partial class HomeAssistantWebSocketClient : IDisposable
         }
         finally
         {
-            _pendingRequests.TryRemove(commandId, out _);
+            if (commandId is int sentId)
+            {
+                _pendingRequests.TryRemove(sentId, out _);
+            }
         }
     }
 
@@ -361,7 +388,7 @@ public sealed partial class HomeAssistantWebSocketClient : IDisposable
     }
 
     private async Task<bool> AuthenticateAsync(
-        ClientWebSocket socket,
+        WebSocket socket,
         bool allowRecovery,
         CancellationToken cancellationToken)
     {
@@ -417,7 +444,7 @@ public sealed partial class HomeAssistantWebSocketClient : IDisposable
     }
 
     private async Task<bool> EnableSupportedFeaturesAsync(
-        ClientWebSocket socket,
+        WebSocket socket,
         CancellationToken cancellationToken)
     {
         if (!_options.EnableWebSocketMessageCoalescing)
@@ -527,20 +554,26 @@ public sealed partial class HomeAssistantWebSocketClient : IDisposable
                 throw CreateNotConnectedException();
             }
 
-            var serverId = NextCommandId();
-            registration.SetServerSubscription(serverId, socket);
-            _serverSubscriptions[serverId] = registration;
-
+            int? serverId = null;
             var completion = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
-            _pendingRequests[serverId] = completion;
             try
             {
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 deadline.CancelAfter(_options.RequestTimeout);
                 try
                 {
-                    await SendCommandAsync(socket, serverId, registration.CommandType, registration.Payload, deadline.Token)
-                        .ConfigureAwait(false);
+                    await SendCommandAsync(
+                        socket,
+                        registration.CommandType,
+                        registration.Payload,
+                        completion,
+                        id =>
+                        {
+                            serverId = id;
+                            registration.SetServerSubscription(id, socket);
+                            _serverSubscriptions[id] = registration;
+                        },
+                        deadline.Token).ConfigureAwait(false);
                     await AwaitWithDeadlineAsync(completion.Task, deadline.Token, cancellationToken).ConfigureAwait(false);
                 }
                 catch (ObjectDisposedException ex) when (cancellationToken.IsCancellationRequested)
@@ -556,18 +589,21 @@ public sealed partial class HomeAssistantWebSocketClient : IDisposable
                     throw CreateRequestTimeoutException();
                 }
             }
-            catch (HomeAssistantCommandException)
+            catch (HomeAssistantCommandException) when (serverId is int rejectedId)
             {
                 // A command error is an explicit rejection, so no server subscription exists.
                 // Cancellation, timeout, and connection failures are ambiguous after send: keep
                 // the identifier so the registration's cleanup can still attempt unsubscribe.
-                _serverSubscriptions.TryRemove(serverId, out _);
-                registration.ClearServerSubscription(serverId);
+                _serverSubscriptions.TryRemove(rejectedId, out _);
+                registration.ClearServerSubscription(rejectedId);
                 throw;
             }
             finally
             {
-                _pendingRequests.TryRemove(serverId, out _);
+                if (serverId is int sentId)
+                {
+                    _pendingRequests.TryRemove(sentId, out _);
+                }
             }
         }
         finally
@@ -580,7 +616,7 @@ public sealed partial class HomeAssistantWebSocketClient : IDisposable
     {
         _subscriptions.TryRemove(registration.Id, out _);
         int? serverId;
-        ClientWebSocket? serverSocket;
+        WebSocket? serverSocket;
         await registration.LifecycleGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -620,10 +656,11 @@ public sealed partial class HomeAssistantWebSocketClient : IDisposable
     }
 
     private async Task SendCommandAsync(
-        ClientWebSocket socket,
-        int commandId,
+        WebSocket socket,
         string commandType,
         IReadOnlyDictionary<string, object?>? payload,
+        TaskCompletionSource<JsonElement> completion,
+        Action<int> onCommandRegistered,
         CancellationToken cancellationToken)
     {
         var command = new Dictionary<string, object?>(StringComparer.Ordinal);
@@ -634,9 +671,6 @@ public sealed partial class HomeAssistantWebSocketClient : IDisposable
                 command[item.Key] = item.Value;
             }
         }
-        command["id"] = commandId;
-        command["type"] = commandType;
-
         if (socket.State != WebSocketState.Open)
         {
             throw CreateNotConnectedException();
@@ -650,6 +684,16 @@ public sealed partial class HomeAssistantWebSocketClient : IDisposable
                 throw CreateNotConnectedException();
             }
 
+            // Home Assistant requires command IDs to increase in wire order.
+            var commandId = NextCommandId();
+            command["id"] = commandId;
+            command["type"] = commandType;
+            if (!_pendingRequests.TryAdd(commandId, completion))
+            {
+                throw new HomeAssistantProtocolException("A duplicate WebSocket command identifier was generated.");
+            }
+
+            onCommandRegistered(commandId);
             await SendJsonAsync(socket, command, cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -687,7 +731,7 @@ public sealed partial class HomeAssistantWebSocketClient : IDisposable
         return exception;
     }
 
-    private static Task SendJsonAsync(ClientWebSocket socket, object payload, CancellationToken cancellationToken)
+    private static Task SendJsonAsync(WebSocket socket, object payload, CancellationToken cancellationToken)
     {
         var bytes = HomeAssistantJson.SerializeToUtf8Bytes(payload, cancellationToken);
         return socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, cancellationToken);

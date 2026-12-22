@@ -1,8 +1,9 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using System.Collections;
 using System.Buffers;
-using System.Reflection;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using HomeAssistantX.Exceptions;
 using HomeAssistantX.Models;
@@ -11,22 +12,70 @@ namespace HomeAssistantX.Protocol;
 
 internal static class HomeAssistantJson
 {
-    public static JsonSerializerOptions SerializerOptions { get; } = new()
-    {
-        PropertyNameCaseInsensitive = false,
-        ReadCommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Converters = { new HomeAssistantDateTimeOffsetConverter() }
-    };
+    public static JsonSerializerOptions SerializerOptions { get; } =
+        CreateSerializerOptions(JsonSerializer.IsReflectionEnabledByDefault);
 
-    public static JsonSerializerOptions RawSerializerOptions { get; } = new()
+    public static JsonSerializerOptions RawSerializerOptions { get; } =
+        CreateRawSerializerOptions(JsonSerializer.IsReflectionEnabledByDefault);
+
+    /// <summary>
+    /// Creates the options for built-in models. Generated metadata always comes first. Reflection is only a fallback
+    /// for caller-defined payload types, and only where the application keeps it enabled.
+    /// </summary>
+    internal static JsonSerializerOptions CreateSerializerOptions(bool allowReflection)
     {
-        PropertyNameCaseInsensitive = true,
-        ReadCommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-    };
+        var options = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = false,
+            ReadCommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            Converters = { new HomeAssistantDateTimeOffsetConverter() }
+        };
+        return AddTypeInfo(options, allowReflection);
+    }
+
+    internal static JsonSerializerOptions CreateRawSerializerOptions(bool allowReflection)
+    {
+        var options = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            ReadCommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+        };
+        return AddTypeInfo(options, allowReflection);
+    }
+
+    /// <summary>Gets metadata for a type, failing with guidance when a caller-defined type has none.</summary>
+    internal static JsonTypeInfo<T> GetTypeInfo<T>(JsonSerializerOptions options)
+        => options.TryGetTypeInfo(typeof(T), out var typeInfo)
+            ? (JsonTypeInfo<T>)typeInfo
+            : throw HomeAssistantPayloadConverter.CreateUnsupportedException(typeof(T));
+
+    private static JsonSerializerOptions AddTypeInfo(JsonSerializerOptions options, bool allowReflection)
+    {
+        options.TypeInfoResolverChain.Add(HomeAssistantJsonContext.Default);
+        if (allowReflection)
+        {
+            options.TypeInfoResolverChain.Add(CreateReflectionResolver());
+        }
+        else
+        {
+            options.Converters.Add(new HomeAssistantPayloadConverter(CancellationToken.None));
+        }
+
+        options.MakeReadOnly();
+        return options;
+    }
+
+#if NET
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification =
+        "Only used when the application keeps reflection-based serialization enabled. Built-in models never need it.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification =
+        "Only used when the application keeps reflection-based serialization enabled. Built-in models never need it.")]
+#endif
+    private static DefaultJsonTypeInfoResolver CreateReflectionResolver() => new();
 
     public static JsonElement Clone(JsonElement value)
     {
@@ -306,7 +355,7 @@ internal static class HomeAssistantJson
         using var stream = new MemoryStream();
         var options = CreateCancellationAwareOptions(cancellationToken);
         using var cancellationScope = HomeAssistantAttributeDictionaryConverter.UseCancellationToken(cancellationToken);
-        JsonSerializer.SerializeAsync(stream, value, options, cancellationToken)
+        JsonSerializer.SerializeAsync(stream, value, GetTypeInfo<object?>(options), cancellationToken)
             .ConfigureAwait(false)
             .GetAwaiter()
             .GetResult();
@@ -411,7 +460,7 @@ internal static class HomeAssistantJson
         using var stream = new MemoryStream();
         var options = CreateCancellationAwareOptions(cancellationToken);
         using var cancellationScope = HomeAssistantAttributeDictionaryConverter.UseCancellationToken(cancellationToken);
-        JsonSerializer.SerializeAsync(stream, value, options, cancellationToken)
+        JsonSerializer.SerializeAsync(stream, value, GetTypeInfo<object?>(options), cancellationToken)
             .ConfigureAwait(false)
             .GetAwaiter()
             .GetResult();
@@ -424,11 +473,25 @@ internal static class HomeAssistantJson
     }
 
     internal static JsonSerializerOptions CreateCancellationAwareOptions(CancellationToken cancellationToken)
+        => CreateCancellationAwareOptions(SerializerOptions, cancellationToken);
+
+    internal static JsonSerializerOptions CreateCancellationAwareOptions(
+        JsonSerializerOptions source,
+        CancellationToken cancellationToken)
     {
-        var options = new JsonSerializerOptions(SerializerOptions);
+        var options = new JsonSerializerOptions(source);
+        for (var index = 0; index < options.Converters.Count; index++)
+        {
+            if (options.Converters[index] is HomeAssistantPayloadConverter)
+            {
+                options.Converters[index] = new HomeAssistantPayloadConverter(cancellationToken);
+            }
+        }
+
         options.Converters.Insert(0, new CancellationAwareJsonDocumentConverter(cancellationToken));
         options.Converters.Insert(0, new CancellationAwareJsonElementConverter(cancellationToken));
         options.Converters.Insert(0, new HomeAssistantX.Rest.HomeAssistantCalendarBoundaryJsonConverter(cancellationToken));
+        options.MakeReadOnly();
         return options;
     }
 
@@ -439,6 +502,7 @@ internal static class HomeAssistantJson
         options.Converters.Insert(0, new CancellationAwareStringConverter(cancellationToken));
         options.Converters.Insert(0, new HomeAssistantX.Rest.HomeAssistantCalendarEventJsonConverter(cancellationToken));
         options.Converters.Insert(0, new HomeAssistantX.Rest.HomeAssistantCalendarBoundaryJsonConverter(cancellationToken));
+        options.MakeReadOnly();
         return options;
     }
 
@@ -552,6 +616,24 @@ internal static class HomeAssistantJson
             ThrowIfStringTraversalCanceled(value, _cancellationToken);
             writer.WriteStringValue(value);
         }
+
+        // Without these, dictionary keys need the reflection serializer's built-in string converter.
+        public override string ReadAsPropertyName(
+            ref Utf8JsonReader reader,
+            Type typeToConvert,
+            JsonSerializerOptions options)
+            => HomeAssistantX.Rest.HomeAssistantCancellationJsonValueReader.ReadString(
+                ref reader,
+                _cancellationToken);
+
+        public override void WriteAsPropertyName(
+            Utf8JsonWriter writer,
+            string value,
+            JsonSerializerOptions options)
+        {
+            ThrowIfStringTraversalCanceled(value, _cancellationToken);
+            writer.WritePropertyName(value);
+        }
     }
 
     private sealed class CancellationAwareJsonDocumentConverter : JsonConverter<JsonDocument>
@@ -623,9 +705,9 @@ internal static class HomeAssistantJson
             using (HomeAssistantAttributeDictionaryConverter.UseCancellationToken(cancellationToken))
             {
                 var options = CreateCancellationAwareResponseOptions(cancellationToken);
-                result = await JsonSerializer.DeserializeAsync<T>(
+                result = await JsonSerializer.DeserializeAsync(
                     stream,
-                    options,
+                    GetTypeInfo<T>(options),
                     cancellationToken).ConfigureAwait(false)
                     ?? throw new HomeAssistantProtocolException(failureMessage);
             }
@@ -664,11 +746,14 @@ internal static class HomeAssistantJson
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (value is null && IsCollectionType(typeof(T)))
+        {
+            throw new HomeAssistantProtocolException(failureMessage);
+        }
+
         ValidateValue(
             value,
-            typeof(T),
             failureMessage,
-            allowNullCollection: false,
             allowNullEntries: allowNullCollectionEntries,
             cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -677,35 +762,21 @@ internal static class HomeAssistantJson
 
     private static void ValidateValue(
         object? value,
-        Type declaredType,
         string failureMessage,
-        bool allowNullCollection,
         bool allowNullEntries,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (value is null)
         {
-            if (!allowNullCollection && IsCollectionType(declaredType))
-                throw new HomeAssistantProtocolException(failureMessage);
             return;
         }
 
         if (value is IDictionary dictionary)
         {
-            var valueType = GetDictionaryValueType(declaredType) ?? typeof(object);
             foreach (DictionaryEntry entry in dictionary)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (entry.Value is null && !allowNullEntries)
-                    throw new HomeAssistantProtocolException(failureMessage);
-                ValidateValue(
-                    entry.Value,
-                    valueType,
-                    failureMessage,
-                    allowNullCollection: allowNullEntries,
-                    allowNullEntries: false,
-                    cancellationToken);
+                ValidateEntry(entry.Value, failureMessage, allowNullEntries, cancellationToken);
             }
 
             return;
@@ -717,20 +788,25 @@ internal static class HomeAssistantJson
             return;
         }
 
-        var elementType = GetCollectionElementType(declaredType) ?? typeof(object);
         foreach (var item in enumerable)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (item is null && !allowNullEntries)
-                throw new HomeAssistantProtocolException(failureMessage);
-            ValidateValue(
-                item,
-                elementType,
-                failureMessage,
-                allowNullCollection: allowNullEntries,
-                allowNullEntries: false,
-                cancellationToken);
+            ValidateEntry(item, failureMessage, allowNullEntries, cancellationToken);
         }
+    }
+
+    private static void ValidateEntry(
+        object? value,
+        string failureMessage,
+        bool allowNullEntries,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (value is null && !allowNullEntries)
+        {
+            throw new HomeAssistantProtocolException(failureMessage);
+        }
+
+        ValidateValue(value, failureMessage, allowNullEntries: false, cancellationToken);
     }
 
     private static void ValidateCollectionProperties(
@@ -745,25 +821,24 @@ internal static class HomeAssistantJson
             return;
         }
 
-        foreach (var property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
+        foreach (var property in SerializerOptions.GetTypeInfo(type).Properties)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!property.CanRead || property.SetMethod?.IsPublic != true || property.GetIndexParameters().Length != 0)
+            if (property.Get is null || property.Set is null)
             {
                 continue;
             }
 
-            var propertyValue = property.GetValue(value);
+            var propertyValue = property.Get(value);
             if (IsCollectionType(property.PropertyType))
             {
-                var nullability = GetCollectionNullability(property);
-                ValidateValue(
-                    propertyValue,
-                    property.PropertyType,
-                    failureMessage,
-                    nullability.Collection,
-                    nullability.Entry,
-                    cancellationToken);
+                // Nullability comes from generated metadata because trimming removes the compiler's nullable attributes.
+                if (propertyValue is null && !property.IsSetNullable)
+                {
+                    throw new HomeAssistantProtocolException(failureMessage);
+                }
+
+                ValidateValue(propertyValue, failureMessage, AllowsNullEntries(type, property), cancellationToken);
             }
             else if (propertyValue is not null)
             {
@@ -772,65 +847,14 @@ internal static class HomeAssistantJson
         }
     }
 
-    private static (bool Collection, bool Entry) GetCollectionNullability(PropertyInfo property)
-    {
-        var flags = ReadNullableFlags(property);
-        var context = ReadNullableContext(property);
-        byte At(int index) => flags.Length == 1 ? flags[0] : index < flags.Length ? flags[index] : context;
-        var entryIndex = GetDictionaryValueType(property.PropertyType) is null ? 1 : 2;
-        return (At(0) == 2, At(entryIndex) == 2);
-    }
+    /// <summary>Generated metadata does not describe entry nullability, so models that allow null entries are listed here.</summary>
+    internal static bool AllowsNullEntries(Type declaringType, JsonPropertyInfo property)
+        => declaringType == typeof(HomeAssistantX.Registries.HomeAssistantEntityRegistryEntry)
+            && string.Equals(property.Name, "aliases", StringComparison.Ordinal);
 
-    private static byte[] ReadNullableFlags(PropertyInfo property)
-    {
-        var attribute = CustomAttributeData.GetCustomAttributes(property).FirstOrDefault(value =>
-            string.Equals(value.AttributeType.FullName, "System.Runtime.CompilerServices.NullableAttribute", StringComparison.Ordinal));
-        if (attribute is null || attribute.ConstructorArguments.Count == 0) return Array.Empty<byte>();
-        var argument = attribute.ConstructorArguments[0];
-        if (argument.Value is byte single) return new[] { single };
-        if (argument.Value is IEnumerable<CustomAttributeTypedArgument> values)
-            return values.Select(value => Convert.ToByte(value.Value, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-        return Array.Empty<byte>();
-    }
-
-    private static byte ReadNullableContext(PropertyInfo property)
-    {
-        for (MemberInfo? current = property; current is not null; current = current.DeclaringType)
-        {
-            var attribute = CustomAttributeData.GetCustomAttributes(current).FirstOrDefault(value =>
-                string.Equals(value.AttributeType.FullName, "System.Runtime.CompilerServices.NullableContextAttribute", StringComparison.Ordinal));
-            if (attribute is not null && attribute.ConstructorArguments.Count == 1
-                && attribute.ConstructorArguments[0].Value is byte flag)
-                return flag;
-        }
-
-        return 0;
-    }
-
-    private static bool IsCollectionType(Type type)
+    internal static bool IsCollectionType(Type type)
         => type != typeof(string) && typeof(IEnumerable).IsAssignableFrom(type);
 
-    private static Type? GetCollectionElementType(Type type)
-    {
-        if (type.IsArray) return type.GetElementType();
-        var enumerable = type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IEnumerable<>)
-            ? type
-            : type.GetInterfaces().FirstOrDefault(value =>
-                value.IsGenericType && value.GetGenericTypeDefinition() == typeof(IEnumerable<>));
-        return enumerable?.GetGenericArguments()[0];
-    }
-
-    private static Type? GetDictionaryValueType(Type type)
-    {
-        var dictionary = type.IsGenericType
-            && (type.GetGenericTypeDefinition() == typeof(IDictionary<,>)
-                || type.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>))
-            ? type
-            : type.GetInterfaces().FirstOrDefault(value => value.IsGenericType
-                && (value.GetGenericTypeDefinition() == typeof(IDictionary<,>)
-                    || value.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>)));
-        return dictionary?.GetGenericArguments()[1];
-    }
     private sealed class HomeAssistantDateTimeOffsetConverter : JsonConverter<DateTimeOffset>
     {
         public override DateTimeOffset Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)

@@ -156,11 +156,13 @@ public sealed class HomeAssistantSystemHealthClient
     private static JsonElement MergeDomain(JsonElement domain, string key, JsonElement value)
     {
         var domainValues = domain.ValueKind == JsonValueKind.Object
-            ? domain.Deserialize<Dictionary<string, JsonElement>>(HomeAssistantJson.SerializerOptions)
+            ? domain.Deserialize(
+                HomeAssistantJson.GetTypeInfo<Dictionary<string, JsonElement>>(HomeAssistantJson.SerializerOptions))
                 ?? new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
         var infoValues = domainValues.TryGetValue("info", out var info) && info.ValueKind == JsonValueKind.Object
-            ? info.Deserialize<Dictionary<string, JsonElement>>(HomeAssistantJson.SerializerOptions)
+            ? info.Deserialize(
+                HomeAssistantJson.GetTypeInfo<Dictionary<string, JsonElement>>(HomeAssistantJson.SerializerOptions))
                 ?? new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
         infoValues[key] = value.Clone();
@@ -184,7 +186,9 @@ public sealed class HomeAssistantSystemHealthClient
 
     private static JsonElement ToElement(object value)
     {
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(value, HomeAssistantJson.SerializerOptions);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(
+            value,
+            HomeAssistantJson.GetTypeInfo<object>(HomeAssistantJson.SerializerOptions));
         using var document = JsonDocument.Parse(bytes);
         return document.RootElement.Clone();
     }

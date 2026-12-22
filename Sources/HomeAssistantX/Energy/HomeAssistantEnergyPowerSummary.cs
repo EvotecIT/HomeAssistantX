@@ -22,7 +22,7 @@ public sealed class HomeAssistantEnergyPowerSummary
     public IReadOnlyList<HomeAssistantEnergyDevicePower> Devices { get; internal set; } = Array.Empty<HomeAssistantEnergyDevicePower>();
 }
 
-[JsonConverter(typeof(JsonStringEnumConverter))]
+[JsonConverter(typeof(JsonStringEnumConverter<HomeAssistantEnergyHomePowerBasis>))]
 public enum HomeAssistantEnergyHomePowerBasis
 {
     Unavailable,
@@ -63,7 +63,7 @@ public sealed class HomeAssistantEnergyPowerReading
     public HomeAssistantEnergyPowerReadingStatus Status { get; internal set; }
 }
 
-[JsonConverter(typeof(JsonStringEnumConverter))]
+[JsonConverter(typeof(JsonStringEnumConverter<HomeAssistantEnergyPowerReadingStatus>))]
 public enum HomeAssistantEnergyPowerReadingStatus
 {
     NotConfigured,
