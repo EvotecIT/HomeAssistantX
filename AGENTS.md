@@ -18,6 +18,8 @@ WebSocket, with a PowerShell module and an MCP server (`homeassistantx-mcp`).
 - `Tests/HomeAssistantX.TestServer/`: cross-process fake Home Assistant used by tests.
 - `Tests/HomeAssistantX.LiveTests/`: read-only tests against a real instance.
 - `Examples/HomeAssistantX.Examples/`: sample console app.
+- `Tests/HomeAssistantX.AotSmoke/`: Native AOT app run against the fake server by
+  `Tests/NativeAot/Test-NativeAot.ps1`.
 - `Tests/PowerShell/Test-Module.ps1` and `Tests/Packages/Test-PackageConsumers.ps1`:
   module and packed-package checks.
 - `Docs/`: hand-written `MCP.md`, `POWERSHELL.md`,
@@ -30,6 +32,7 @@ dotnet build HomeAssistantX.slnx -c Release
 dotnet test Tests/HomeAssistantX.Tests/HomeAssistantX.Tests.csproj -c Release -f net10.0
 dotnet test Tests/HomeAssistantX.Tests/HomeAssistantX.Tests.csproj -c Release -f net472
 dotnet test Tests/HomeAssistantX.Mcp.Tests/HomeAssistantX.Mcp.Tests.csproj -c Release
+./Tests/NativeAot/Test-NativeAot.ps1           # needs the C++ build tools
 ./Tests/PowerShell/Test-Module.ps1 -AssemblyPath ./Sources/HomeAssistantX.PowerShell/bin/Release/net10.0/HomeAssistantX.PowerShell.dll
 ./Tests/PowerShell/Test-Module.ps1 -ModuleManifest ./Module/HomeAssistantX/HomeAssistantX.psd1
 dotnet pack Sources/HomeAssistantX/HomeAssistantX.csproj -c Release -o artifacts/packages
@@ -77,6 +80,9 @@ dotnet pack Sources/HomeAssistantX/HomeAssistantX.csproj -c Release -o artifacts
 
 - Keep one package compatible with `net472`, `netstandard2.0` and `net10.0`.
   Add a dependency only for a clear protocol or compatibility benefit.
+- The library is Native AOT compatible. Add new wire models to
+  `Protocol/HomeAssistantJsonContext.cs` and read or write them through
+  `HomeAssistantJson`; `GeneratedJsonContractTests` reports missing models.
 - Preserve unknown Home Assistant JSON fields and offer raw escape hatches for
   evolving or integration-specific APIs.
 - Public APIs are asynchronous and take a `CancellationToken`.

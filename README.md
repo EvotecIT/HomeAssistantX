@@ -587,6 +587,40 @@ var preferences = await client.WebSocket.RequestAsync("energy/get_prefs");
 var image = await client.Rest.GetBytesAsync("api/camera_proxy/camera.front_door");
 ```
 
+### Supply your own connections
+
+Pass an `HttpClient` to `HomeAssistantClient` to control REST traffic. Set
+`WebSocketFactory` to open the WebSocket yourself, for example to use a proxy, a
+client certificate, or custom certificate validation. It is called for every
+connect and reconnect, and HomeAssistantX disposes the connections it returns:
+
+```csharp
+options.WebSocketFactory = async (uri, cancellationToken) =>
+{
+    var socket = new ClientWebSocket();
+    socket.Options.Proxy = proxy;
+    await socket.ConnectAsync(uri, cancellationToken);
+    return socket;
+};
+```
+
+### Native AOT and trimming
+
+The `net10.0` library supports Native AOT and trimming. Built-in models, common
+value types, `JsonElement`, `JsonNode`, dictionaries, and lists work without extra
+setup. These applications have no reflection-based JSON, so your own types and
+enums need metadata from your `JsonSerializerContext`:
+
+```csharp
+call.WithData("options", JsonSerializer.SerializeToElement(value, AppJsonContext.Default.MyOptions));
+state.TryGetAttribute("details", AppJsonContext.Default.MyDetails, out var details);
+var result = await client.Rest.SendAsync(HttpMethod.Get, "api/custom", null, AppJsonContext.Default.MyResponse);
+```
+
+A type without metadata throws `NotSupportedException`, or an `ArgumentException`
+that contains it, and the message names the type. Other applications can keep
+passing their own types directly.
+
 ## Boundaries
 
 - Supervisor features require Home Assistant OS or a supervised installation

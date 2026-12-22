@@ -71,7 +71,7 @@ public sealed partial class HomeAssistantEnergyClient
             ValidateSource(target.Row, target.Type);
             if (target.Row.Parent is null)
             {
-                sources.Add(target.Row);
+                sources.Add((JsonNode)target.Row);
             }
         }
 

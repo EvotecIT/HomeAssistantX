@@ -10,7 +10,7 @@ namespace HomeAssistantX.WebSockets;
 public sealed partial class HomeAssistantWebSocketClient
 {
     private async Task ReceiveLoopAsync(
-        ClientWebSocket socket,
+        WebSocket socket,
         CancellationTokenSource connectionSource,
         bool coalescingEnabled)
     {
@@ -349,7 +349,7 @@ public sealed partial class HomeAssistantWebSocketClient
             .ConfigureAwait(false);
     }
 
-    private async Task<string> ReceiveTextAsync(ClientWebSocket socket, CancellationToken cancellationToken)
+    private async Task<string> ReceiveTextAsync(WebSocket socket, CancellationToken cancellationToken)
     {
         var buffer = new byte[16 * 1024];
         using var stream = new MemoryStream();

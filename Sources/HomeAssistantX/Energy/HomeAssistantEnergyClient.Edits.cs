@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using HomeAssistantX.Exceptions;
+using HomeAssistantX.Protocol;
 using HomeAssistantX.Recorder;
 
 namespace HomeAssistantX.Energy;
@@ -79,14 +80,14 @@ public sealed partial class HomeAssistantEnergyClient
     private static string GetRevision(HomeAssistantEnergyPreferences current, HomeAssistantEnergyPreferencesUpdate update)
     {
         using var sha = SHA256.Create();
-        var input = JsonSerializer.Serialize(new
+        var input = JsonSerializer.Serialize(new HomeAssistantEnergyRevisionInput
         {
-            current.EnergySources,
-            current.DeviceConsumption,
+            EnergySources = current.EnergySources,
+            DeviceConsumption = current.DeviceConsumption,
             Water = current.DeviceConsumptionWater.ValueKind == JsonValueKind.Undefined
                 ? (JsonElement?)null : current.DeviceConsumptionWater,
-            update
-        });
+            Update = update
+        }, HomeAssistantDefaultJsonContext.Default.HomeAssistantEnergyRevisionInput);
         return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(input))).Replace("-", string.Empty);
     }
 
@@ -108,7 +109,7 @@ public sealed partial class HomeAssistantEnergyClient
         }
         catch (HomeAssistantCommandException exception) when (exception.Code == "not_found")
         {
-            var empty = JsonSerializer.SerializeToElement(Array.Empty<object>());
+            var empty = JsonSerializer.SerializeToElement(new JsonArray(), HomeAssistantDefaultJsonContext.Default.JsonArray);
             return new HomeAssistantEnergyPreferences
             {
                 EnergySources = empty,
@@ -137,7 +138,7 @@ public sealed partial class HomeAssistantEnergyClient
             var rows = JsonNode.Parse(current.DeviceConsumption.GetRawText())!.AsArray();
             ApplyDeviceEdits(rows, edit.Devices, cancellationToken);
             ApplyDeviceRemovals(rows, electricityRemovals, cancellationToken);
-            update.DeviceConsumption = JsonSerializer.SerializeToElement(rows);
+            update.DeviceConsumption = JsonSerializer.SerializeToElement(rows, HomeAssistantDefaultJsonContext.Default.JsonArray);
         }
 
         if (waterRemovals.Length > 0)
@@ -146,7 +147,7 @@ public sealed partial class HomeAssistantEnergyClient
                 ? JsonNode.Parse(current.DeviceConsumptionWater.GetRawText())!.AsArray()
                 : new JsonArray();
             ApplyDeviceRemovals(water, waterRemovals, cancellationToken);
-            update.DeviceConsumptionWater = JsonSerializer.SerializeToElement(water);
+            update.DeviceConsumptionWater = JsonSerializer.SerializeToElement(water, HomeAssistantDefaultJsonContext.Default.JsonArray);
         }
 
         IReadOnlyList<SourceStatistic> statistics = Array.Empty<SourceStatistic>();
@@ -158,7 +159,7 @@ public sealed partial class HomeAssistantEnergyClient
             {
                 ApplyGasEdit(sources, gas);
             }
-            update.EnergySources = JsonSerializer.SerializeToElement(sources);
+            update.EnergySources = JsonSerializer.SerializeToElement(sources, HomeAssistantDefaultJsonContext.Default.JsonArray);
         }
 
         return (update, statistics);
@@ -234,7 +235,7 @@ public sealed partial class HomeAssistantEnergyClient
             if (!index.TryGetValue(previousId, out var item))
             {
                 item = new JsonObject();
-                rows.Add(item);
+                rows.Add((JsonNode)item);
             }
 
             item["stat_consumption"] = edit.StatisticId;

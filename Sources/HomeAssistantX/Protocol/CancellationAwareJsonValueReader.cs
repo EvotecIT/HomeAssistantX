@@ -33,12 +33,12 @@ internal static class CancellationAwareJsonValueReader
         cancellationToken.ThrowIfCancellationRequested();
         if (!cancellationToken.CanBeCanceled || payload.Length <= CopyChunkLength)
         {
-            var value = JsonSerializer.Deserialize<string>(payload)!;
+            var value = JsonSerializer.Deserialize(payload, HomeAssistantDefaultJsonContext.Default.String)!;
             cancellationToken.ThrowIfCancellationRequested();
             return value;
         }
 
-        var parseTask = Task.Run(() => JsonSerializer.Deserialize<string>(payload)!);
+        var parseTask = Task.Run(() => JsonSerializer.Deserialize(payload, HomeAssistantDefaultJsonContext.Default.String)!);
         var canceled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = cancellationToken.Register(() => canceled.TrySetResult(true));
         var completed = Task.WhenAny(parseTask, canceled.Task).GetAwaiter().GetResult();
